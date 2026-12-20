@@ -54,9 +54,14 @@ const translations = {
     stopScan:'Остановить камеру',
     scanHint:'Наведи камеру на штрихкод продукта',
     scanLoading:'Ищем продукт...',
-    scanError:'Не удалось найти продукт по штрихкоду.',
+    scanError:'Продукт не найден в базе.',
     cameraError:'Не удалось запустить камеру. Проверь разрешение браузера.',
-    scanSuccess:'Продукт найден! Проверь данные перед сохранением.'
+    scanSuccess:'Продукт загружен! Проверь данные перед сохранением.',
+    manualBarcode:'Добавить продукт вручную',
+    manualHint:'Продукта нет в базе. Введи данные с упаковки.',
+    barcode:'Штрихкод',
+    useProduct:'Перенести в дневник',
+    cancel:'Отмена'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
@@ -88,9 +93,14 @@ const translations = {
     stopScan:'Stop camera',
     scanHint:'Point your camera at the product barcode',
     scanLoading:'Searching for product...',
-    scanError:'Could not find this barcode.',
+    scanError:'Product not found in database.',
     cameraError:'Could not start camera. Check browser permissions.',
-    scanSuccess:'Product found! Check the details before saving.'
+    scanSuccess:'Product loaded! Check the details before saving.',
+    manualBarcode:'Add product manually',
+    manualHint:'Product is not in the database. Enter details from the package.',
+    barcode:'Barcode',
+    useProduct:'Add to diary',
+    cancel:'Cancel'
   }
 };
 
@@ -168,6 +178,7 @@ export default function App() {
   const [scannerOpen,setScannerOpen] = useState(false);
   const [scannerMessage,setScannerMessage] = useState('');
   const [scanBusy,setScanBusy] = useState(false);
+  const [barcodeDraft,setBarcodeDraft] = useState(null);
 
   useEffect(()=>{
     if (!supabase) return;
@@ -301,7 +312,7 @@ export default function App() {
 
   function selectFood(food) {
     setForm({
-      food_name:food.name,
+      food_name:food.name || '',
       amount_g:'100',
       energy_kcal:food.kcal==null ? '' : String(Math.round(Number(food.kcal)*10)/10),
       protein_g:food.protein==null ? '' : String(food.protein),
@@ -309,7 +320,9 @@ export default function App() {
       fat_g:food.fat==null ? '' : String(food.fat)
     });
 
+    setBarcodeDraft(null);
     setScannerOpen(false);
+    setScannerMessage('');
     setTab('diary');
     setMessage(t.scanSuccess);
   }
@@ -319,22 +332,54 @@ export default function App() {
 
     setScanBusy(true);
     setScannerMessage(t.scanLoading);
+    setBarcodeDraft(null);
 
     try {
       const food = await findBarcode(barcode);
 
-      if (!food.name) {
-        throw new Error('Product name unavailable');
-      }
+      if (!food.name) throw new Error('Product name unavailable');
 
       selectFood(food);
-      setScannerMessage('');
     } catch (error) {
       console.error('Barcode lookup error:',error);
-      setScannerMessage(t.scanError+' ('+barcode+')');
+
+      setScannerMessage(t.scanError);
+      setBarcodeDraft({
+        barcode,
+        food_name:'',
+        amount_g:'100',
+        energy_kcal:'',
+        protein_g:'',
+        carbs_g:'',
+        fat_g:''
+      });
     } finally {
       setScanBusy(false);
     }
+  }
+
+  function useBarcodeDraft() {
+    if (!barcodeDraft?.food_name.trim()) {
+      setScannerMessage(lang==='ru'?'Введи название продукта.':'Enter a product name.');
+      return;
+    }
+
+    selectFood({
+      name:barcodeDraft.food_name,
+      kcal:barcodeDraft.energy_kcal,
+      protein:barcodeDraft.protein_g,
+      carbs:barcodeDraft.carbs_g,
+      fat:barcodeDraft.fat_g
+    });
+
+    setForm({
+      food_name:barcodeDraft.food_name,
+      amount_g:barcodeDraft.amount_g || '100',
+      energy_kcal:barcodeDraft.energy_kcal,
+      protein_g:barcodeDraft.protein_g,
+      carbs_g:barcodeDraft.carbs_g,
+      fat_g:barcodeDraft.fat_g
+    });
   }
 
   useEffect(()=>{
@@ -399,10 +444,7 @@ export default function App() {
         }
       } catch (error) {
         console.error('Scanner error:',error);
-
-        if (!cancelled) {
-          setScannerMessage(t.cameraError);
-        }
+        if (!cancelled) setScannerMessage(t.cameraError);
       }
     }
 
@@ -612,7 +654,11 @@ export default function App() {
           <p className="muted">{t.scanHint}</p>
 
           {!scannerOpen ?
-            <button disabled={scanBusy} onClick={()=>{setScannerMessage('');setScannerOpen(true);}}>
+            <button disabled={scanBusy} onClick={()=>{
+              setScannerMessage('');
+              setBarcodeDraft(null);
+              setScannerOpen(true);
+            }}>
               {t.startScan}
             </button> :
             <button className="secondary" onClick={()=>setScannerOpen(false)}>
@@ -623,6 +669,39 @@ export default function App() {
           {scannerOpen && <div id="jurafit-reader" style={{width:'100%',maxWidth:'420px',margin:'16px auto',overflow:'hidden',borderRadius:'14px'}} />}
 
           {scannerMessage && <p className="message">{scannerMessage}</p>}
+
+          {barcodeDraft && <div className="panel" style={{marginTop:'16px'}}>
+            <h3>{t.manualBarcode}</h3>
+            <p className="muted">{t.manualHint}</p>
+            <p className="muted">{t.barcode}: {barcodeDraft.barcode}</p>
+
+            <label>{t.food}
+              <input
+                value={barcodeDraft.food_name}
+                onChange={e=>setBarcodeDraft({...barcodeDraft,food_name:e.target.value})}
+                placeholder={t.food}
+              />
+            </label>
+
+            <div className="fields">
+              {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
+                <label key={key}>
+                  {[t.grams,t.kcal,t.protein,t.carbs,t.fat][i]}
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={barcodeDraft[key]}
+                    onChange={e=>setBarcodeDraft({...barcodeDraft,[key]:e.target.value})}
+                  />
+                </label>
+              )}
+            </div>
+
+            <button type="button" onClick={useBarcodeDraft}>
+              {t.useProduct}
+            </button>
+          </div>}
         </section>
 
         <div className="search-row">
