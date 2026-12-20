@@ -1,9 +1,6 @@
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Html5Qrcode,
-  Html5QrcodeSupportedFormats
-} from 'html5-qrcode';
+import { useEffect, useMemo, useState } from 'react';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 import { supabase, supabaseConfigured } from './supabase';
 
 const today = () => {
@@ -230,8 +227,6 @@ export default function App() {
   const [scannerMessage,setScannerMessage] = useState('');
   const [scanBusy,setScanBusy] = useState(false);
 
-  const scannerRef = useRef(null);
-
   useEffect(()=>{
     if (!supabase) return;
 
@@ -412,67 +407,62 @@ export default function App() {
     setScanBusy(false);
   }
 
-  // Обновлённый сканер штрихкодов
+  // ZXing barcode scanner
   useEffect(()=>{
     if (!scannerOpen) return;
 
     let cancelled = false;
+    let controls = null;
     let handled = false;
-    let scanner = null;
-    let startPromise = null;
 
-    const formats = [
-      Html5QrcodeSupportedFormats.EAN_13,
-      Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.UPC_A,
-      Html5QrcodeSupportedFormats.UPC_E,
-      Html5QrcodeSupportedFormats.CODE_128,
-      Html5QrcodeSupportedFormats.CODE_39,
-      Html5QrcodeSupportedFormats.ITF,
-      Html5QrcodeSupportedFormats.CODABAR
-    ];
+    const reader = new BrowserMultiFormatReader();
+    const container = document.getElementById('jurafit-reader');
+
+    if (!container) return;
+
+    const video = document.createElement('video');
+    video.setAttribute('playsinline','true');
+    video.setAttribute('autoplay','true');
+    video.style.width = '100%';
+    video.style.borderRadius = '14px';
+
+    container.appendChild(video);
 
     async function startScanner() {
       try {
-        scanner = new Html5Qrcode('jurafit-reader',{
-          formatsToSupport:formats,
-          verbose:false
-        });
-
-        scannerRef.current = scanner;
-
-        startPromise = scanner.start(
-          {facingMode:'environment'},
+        controls = await reader.decodeFromConstraints(
           {
-            fps:15,
-            qrbox:(width,height)=>({
-              width:Math.floor(width*0.9),
-              height:Math.floor(height*0.35)
-            }),
-            aspectRatio:1.777,
-            disableFlip:true
+            audio:false,
+            video:{
+              facingMode:{ideal:'environment'}
+            }
           },
-          (decodedText)=>{
+          video,
+          (result,error)=>{
             if (cancelled || handled) return;
 
-            handled = true;
-            cancelled = true;
+            if (result) {
+              handled = true;
 
-            setScannerOpen(false);
-            handleBarcode(decodedText);
-          },
-          ()=>{}
+              const barcode = result.getText();
+
+              if (controls) {
+                controls.stop();
+              }
+
+              setScannerOpen(false);
+              handleBarcode(barcode);
+            }
+          }
         );
 
-        await startPromise;
-
-        if (cancelled && scanner.isScanning) {
-          await scanner.stop();
-          scanner.clear();
+        if (cancelled && controls) {
+          controls.stop();
         }
       } catch (error) {
+        console.error('ZXing scanner error:',error);
+
         if (!cancelled) {
-          console.error('Scanner error:',error);
           setScannerMessage(t.cameraError);
         }
       }
@@ -483,21 +473,17 @@ export default function App() {
     return ()=>{
       cancelled = true;
 
-      if (scanner) {
-        Promise.resolve(startPromise)
-          .catch(()=>{})
-          .then(async ()=>{
-            try {
-              if (scanner.isScanning) {
-                await scanner.stop();
-              }
-
-              scanner.clear();
-            } catch {}
-          });
+      if (controls) {
+        controls.stop();
       }
 
-      scannerRef.current = null;
+      reader.reset();
+
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track=>track.stop());
+      }
+
+      video.remove();
     };
   },[scannerOpen]);
 
