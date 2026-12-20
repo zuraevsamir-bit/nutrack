@@ -1,6 +1,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import {
+  Html5Qrcode,
+  Html5QrcodeSupportedFormats
+} from 'html5-qrcode';
 import { supabase, supabaseConfigured } from './supabase';
 
 const today = () => {
@@ -15,34 +18,60 @@ const moveDate = (date,n) => {
 };
 
 const initialForm = {
-  food_name:'',amount_g:'100',
-  energy_kcal:'',protein_g:'',carbs_g:'',fat_g:''
+  food_name:'',
+  amount_g:'100',
+  energy_kcal:'',
+  protein_g:'',
+  carbs_g:'',
+  fat_g:''
 };
 
 const translations = {
   ru:{
-    tagline:'ТВОЙ ДНЕВНИК ПИТАНИЯ',today:'Сегодня',
-    diary:'Дневник',search:'Поиск продуктов',
-    statistics:'Статистика',add:'Добавить продукт',
-    food:'Название продукта',grams:'Количество, г',
-    kcal:'Калории',protein:'Белки',carbs:'Углеводы',
-    fat:'Жиры',save:'Сохранить',delete:'Удалить',
-    email:'Электронная почта',password:'Пароль',
-    login:'Войти',signup:'Регистрация',logout:'Выйти',
-    noItems:'Записей пока нет',searchPlaceholder:'Например, банан...',
-    searchButton:'Найти',loading:'Загрузка...',
-    previous:'Назад',next:'Вперёд',
-    chooseDate:'Выбрать дату',results:'Результаты поиска',
-    addFound:'Добавить',total:'Итого за день',
+    tagline:'ТВОЙ ДНЕВНИК ПИТАНИЯ',
+    today:'Сегодня',
+    diary:'Дневник',
+    search:'Поиск продуктов',
+    statistics:'Статистика',
+    add:'Добавить продукт',
+    food:'Название продукта',
+    grams:'Количество, г',
+    kcal:'Калории',
+    protein:'Белки',
+    carbs:'Углеводы',
+    fat:'Жиры',
+    save:'Сохранить',
+    delete:'Удалить',
+    email:'Электронная почта',
+    password:'Пароль',
+    login:'Войти',
+    signup:'Регистрация',
+    logout:'Выйти',
+    noItems:'Записей пока нет',
+    searchPlaceholder:'Например, банан...',
+    searchButton:'Найти',
+    loading:'Загрузка...',
+    previous:'Назад',
+    next:'Вперёд',
+    chooseDate:'Выбрать дату',
+    results:'Результаты поиска',
+    addFound:'Добавить',
+    total:'Итого за день',
     welcome:'Добро пожаловать в JURAFIT',
     subtitle:'Следи за питанием и своим самочувствием',
-    error:'Произошла ошибка',emptySearch:'Ничего не найдено',
-    recent:'Последние записи',manual:'Ручной ввод',
-    week:'7 дней',month:'30 дней',
-    average:'Среднее за день',activeDays:'Дней с записями',
-    foodDays:'Динамика питания',macroChart:'Питательные вещества',
+    error:'Произошла ошибка',
+    emptySearch:'Ничего не найдено',
+    recent:'Последние записи',
+    manual:'Ручной ввод',
+    week:'7 дней',
+    month:'30 дней',
+    average:'Среднее за день',
+    activeDays:'Дней с записями',
+    foodDays:'Динамика питания',
+    macroChart:'Питательные вещества',
     noStats:'За этот период записей пока нет',
-    entriesCount:'Всего записей',period:'Период',
+    entriesCount:'Всего записей',
+    period:'Период',
     kcalChart:'Калории по дням',
     scanner:'Сканер штрихкода',
     startScan:'Включить камеру',
@@ -54,28 +83,50 @@ const translations = {
     scanSuccess:'Продукт найден! Проверь данные перед сохранением.'
   },
   en:{
-    tagline:'YOUR NUTRITION JOURNAL',today:'Today',
-    diary:'Diary',search:'Food search',
-    statistics:'Statistics',add:'Add food',
-    food:'Food name',grams:'Amount, g',
-    kcal:'Calories',protein:'Protein',carbs:'Carbs',
-    fat:'Fat',save:'Save',delete:'Delete',
-    email:'Email',password:'Password',
-    login:'Sign in',signup:'Sign up',logout:'Sign out',
-    noItems:'No entries yet',searchPlaceholder:'For example, banana...',
-    searchButton:'Search',loading:'Loading...',
-    previous:'Previous',next:'Next',
-    chooseDate:'Choose date',results:'Search results',
-    addFound:'Add',total:'Daily total',
+    tagline:'YOUR NUTRITION JOURNAL',
+    today:'Today',
+    diary:'Diary',
+    search:'Food search',
+    statistics:'Statistics',
+    add:'Add food',
+    food:'Food name',
+    grams:'Amount, g',
+    kcal:'Calories',
+    protein:'Protein',
+    carbs:'Carbs',
+    fat:'Fat',
+    save:'Save',
+    delete:'Delete',
+    email:'Email',
+    password:'Password',
+    login:'Sign in',
+    signup:'Sign up',
+    logout:'Sign out',
+    noItems:'No entries yet',
+    searchPlaceholder:'For example, banana...',
+    searchButton:'Search',
+    loading:'Loading...',
+    previous:'Previous',
+    next:'Next',
+    chooseDate:'Choose date',
+    results:'Search results',
+    addFound:'Add',
+    total:'Daily total',
     welcome:'Welcome to JURAFIT',
     subtitle:'Track your nutrition and wellbeing',
-    error:'An error occurred',emptySearch:'Nothing found',
-    recent:'Recent entries',manual:'Manual entry',
-    week:'7 days',month:'30 days',
-    average:'Daily average',activeDays:'Days with entries',
-    foodDays:'Nutrition activity',macroChart:'Nutrients',
+    error:'An error occurred',
+    emptySearch:'Nothing found',
+    recent:'Recent entries',
+    manual:'Manual entry',
+    week:'7 days',
+    month:'30 days',
+    average:'Daily average',
+    activeDays:'Days with entries',
+    foodDays:'Nutrition activity',
+    macroChart:'Nutrients',
     noStats:'No entries during this period',
-    entriesCount:'Total entries',period:'Period',
+    entriesCount:'Total entries',
+    period:'Period',
     kcalChart:'Calories by day',
     scanner:'Barcode scanner',
     startScan:'Start camera',
@@ -89,14 +140,18 @@ const translations = {
 };
 
 async function findFoods(query) {
-  if(!query.trim()) return [];
+  if (!query.trim()) return [];
 
-  const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms='+
+  const url =
+    'https://world.openfoodfacts.org/cgi/search.pl?search_terms='+
     encodeURIComponent(query)+
     '&search_simple=1&action=process&json=1&page_size=15';
 
   const response = await fetch(url);
-  if(!response.ok) throw new Error('Search unavailable');
+
+  if (!response.ok) {
+    throw new Error('Search unavailable');
+  }
 
   const data = await response.json();
 
@@ -117,11 +172,13 @@ async function findBarcode(barcode) {
     `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`
   );
 
-  if(!response.ok) throw new Error('Product lookup failed');
+  if (!response.ok) {
+    throw new Error('Product lookup failed');
+  }
 
   const data = await response.json();
 
-  if(data.status !== 1 || !data.product) {
+  if (data.status !== 1 || !data.product) {
     throw new Error('Product not found');
   }
 
@@ -129,10 +186,16 @@ async function findBarcode(barcode) {
   const n = p.nutriments || {};
 
   return {
-    name:p.product_name_ru || p.product_name || p.product_name_en || '',
+    name:
+      p.product_name_ru ||
+      p.product_name ||
+      p.product_name_en ||
+      '',
     brand:p.brands || '',
     kcal:n['energy-kcal_100g'] ?? (
-      n.energy_100g != null ? Number(n.energy_100g)/4.184 : null
+      n.energy_100g != null
+        ? Number(n.energy_100g)/4.184
+        : null
     ),
     protein:n.proteins_100g ?? null,
     carbs:n.carbohydrates_100g ?? null,
@@ -147,31 +210,36 @@ export default function App() {
   const [session,setSession] = useState(null);
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
+
   const [entries,setEntries] = useState([]);
   const [date,setDate] = useState(today);
   const [tab,setTab] = useState('diary');
   const [form,setForm] = useState(initialForm);
+
   const [query,setQuery] = useState('');
   const [results,setResults] = useState([]);
+
   const [busy,setBusy] = useState(false);
   const [statsBusy,setStatsBusy] = useState(false);
   const [message,setMessage] = useState('');
+
   const [period,setPeriod] = useState(7);
   const [statsEntries,setStatsEntries] = useState([]);
 
   const [scannerOpen,setScannerOpen] = useState(false);
   const [scannerMessage,setScannerMessage] = useState('');
   const [scanBusy,setScanBusy] = useState(false);
+
   const scannerRef = useRef(null);
 
   useEffect(()=>{
-    if(!supabase) return;
+    if (!supabase) return;
 
     supabase.auth.getSession().then(({data})=>{
       setSession(data.session);
     });
 
-    const {data:listener}=supabase.auth.onAuthStateChange(
+    const {data:listener} = supabase.auth.onAuthStateChange(
       (_event,next)=>setSession(next)
     );
 
@@ -179,10 +247,10 @@ export default function App() {
   },[]);
 
   async function loadEntries(userId,selectedDate=date) {
-    const start=new Date(selectedDate+'T00:00:00').toISOString();
-    const end=new Date(moveDate(selectedDate,1)+'T00:00:00').toISOString();
+    const start = new Date(selectedDate+'T00:00:00').toISOString();
+    const end = new Date(moveDate(selectedDate,1)+'T00:00:00').toISOString();
 
-    const {data,error}=await supabase
+    const {data,error} = await supabase
       .from('food_entries')
       .select('*')
       .eq('user_id',userId)
@@ -190,19 +258,23 @@ export default function App() {
       .lt('consumed_at',end)
       .order('consumed_at',{ascending:false});
 
-    if(error) setMessage(error.message);
-    else setEntries(data || []);
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setEntries(data || []);
+    }
   }
 
   async function loadStats(userId,days) {
     setStatsBusy(true);
 
-    const endDate=today();
-    const startDate=moveDate(endDate,1-days);
-    const start=new Date(startDate+'T00:00:00').toISOString();
-    const end=new Date(moveDate(endDate,1)+'T00:00:00').toISOString();
+    const endDate = today();
+    const startDate = moveDate(endDate,1-days);
 
-    const {data,error}=await supabase
+    const start = new Date(startDate+'T00:00:00').toISOString();
+    const end = new Date(moveDate(endDate,1)+'T00:00:00').toISOString();
+
+    const {data,error} = await supabase
       .from('food_entries')
       .select('*')
       .eq('user_id',userId)
@@ -210,7 +282,7 @@ export default function App() {
       .lt('consumed_at',end)
       .order('consumed_at',{ascending:true});
 
-    if(error) {
+    if (error) {
       setMessage(error.message);
       setStatsEntries([]);
     } else {
@@ -221,12 +293,15 @@ export default function App() {
   }
 
   useEffect(()=>{
-    if(session?.user?.id) loadEntries(session.user.id,date);
-    else setEntries([]);
+    if (session?.user?.id) {
+      loadEntries(session.user.id,date);
+    } else {
+      setEntries([]);
+    }
   },[session?.user?.id,date]);
 
   useEffect(()=>{
-    if(session?.user?.id) {
+    if (session?.user?.id) {
       loadStats(session.user.id,period);
     } else {
       setStatsEntries([]);
@@ -237,42 +312,47 @@ export default function App() {
     setBusy(true);
     setMessage('');
 
-    const result=kind==='signup'
+    const result = kind === 'signup'
       ? await supabase.auth.signUp({email,password})
       : await supabase.auth.signInWithPassword({email,password});
 
     setBusy(false);
 
-    setMessage(result.error
-      ? result.error.message
-      : kind==='signup'
-        ? 'Проверь почту для подтверждения регистрации.'
-        : ''
+    setMessage(
+      result.error
+        ? result.error.message
+        : kind === 'signup'
+          ? 'Проверь почту для подтверждения регистрации.'
+          : ''
     );
   }
 
   async function saveFood(e) {
     e.preventDefault();
-    if(!session?.user) return;
+
+    if (!session?.user) return;
 
     setBusy(true);
     setMessage('');
 
-    const payload={
+    const payload = {
       user_id:session.user.id,
       food_name:form.food_name.trim(),
       amount_g:Number(form.amount_g),
-      energy_kcal:form.energy_kcal===''?null:Number(form.energy_kcal),
-      protein_g:form.protein_g===''?null:Number(form.protein_g),
-      carbs_g:form.carbs_g===''?null:Number(form.carbs_g),
-      fat_g:form.fat_g===''?null:Number(form.fat_g),
+      energy_kcal:form.energy_kcal === '' ? null : Number(form.energy_kcal),
+      protein_g:form.protein_g === '' ? null : Number(form.protein_g),
+      carbs_g:form.carbs_g === '' ? null : Number(form.carbs_g),
+      fat_g:form.fat_g === '' ? null : Number(form.fat_g),
       consumed_at:new Date(date+'T12:00:00').toISOString()
     };
 
-    const {error}=await supabase.from('food_entries').insert(payload);
+    const {error} = await supabase
+      .from('food_entries')
+      .insert(payload);
 
-    if(error) setMessage(error.message);
-    else {
+    if (error) {
+      setMessage(error.message);
+    } else {
       setForm(initialForm);
       setMessage('✓ '+t.save);
       await loadEntries(session.user.id,date);
@@ -285,12 +365,14 @@ export default function App() {
   async function search() {
     setBusy(true);
     setMessage('');
+
     try {
       setResults(await findFoods(query));
     } catch {
       setMessage('Не удалось выполнить поиск. Попробуй позже.');
       setResults([]);
     }
+
     setBusy(false);
   }
 
@@ -298,11 +380,14 @@ export default function App() {
     setForm({
       food_name:food.name,
       amount_g:'100',
-      energy_kcal:food.kcal==null?'':String(Math.round(Number(food.kcal)*10)/10),
-      protein_g:food.protein==null?'':String(food.protein),
-      carbs_g:food.carbs==null?'':String(food.carbs),
-      fat_g:food.fat==null?'':String(food.fat)
+      energy_kcal:food.kcal == null
+        ? ''
+        : String(Math.round(Number(food.kcal)*10)/10),
+      protein_g:food.protein == null ? '' : String(food.protein),
+      carbs_g:food.carbs == null ? '' : String(food.carbs),
+      fat_g:food.fat == null ? '' : String(food.fat)
     });
+
     setTab('diary');
     setMessage(t.scanSuccess);
   }
@@ -312,9 +397,11 @@ export default function App() {
     setScannerMessage(t.scanLoading);
 
     try {
-      const food=await findBarcode(barcode);
+      const food = await findBarcode(barcode);
 
-      if(!food.name) throw new Error('Product name unavailable');
+      if (!food.name) {
+        throw new Error('Product name unavailable');
+      }
 
       selectFood(food);
       setScannerMessage(t.scanSuccess);
@@ -325,42 +412,67 @@ export default function App() {
     setScanBusy(false);
   }
 
+  // Обновлённый сканер штрихкодов
   useEffect(()=>{
-    if(!scannerOpen) return;
+    if (!scannerOpen) return;
 
-    let cancelled=false;
-    let started=false;
+    let cancelled = false;
+    let handled = false;
+    let scanner = null;
+    let startPromise = null;
 
-    const scanner=new Html5Qrcode('jurafit-reader');
-    scannerRef.current=scanner;
+    const formats = [
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.ITF,
+      Html5QrcodeSupportedFormats.CODABAR
+    ];
 
     async function startScanner() {
       try {
-        await scanner.start(
-          { facingMode:'environment' },
+        scanner = new Html5Qrcode('jurafit-reader',{
+          formatsToSupport:formats,
+          verbose:false
+        });
+
+        scannerRef.current = scanner;
+
+        startPromise = scanner.start(
+          {facingMode:'environment'},
           {
-            fps:10,
-            qrbox:{width:250,height:150},
-            aspectRatio:1.5
+            fps:15,
+            qrbox:(width,height)=>({
+              width:Math.floor(width*0.9),
+              height:Math.floor(height*0.35)
+            }),
+            aspectRatio:1.777,
+            disableFlip:true
           },
           (decodedText)=>{
-            if(cancelled) return;
+            if (cancelled || handled) return;
 
-            cancelled=true;
+            handled = true;
+            cancelled = true;
+
             setScannerOpen(false);
             handleBarcode(decodedText);
           },
           ()=>{}
         );
 
-        started=true;
+        await startPromise;
 
-        if(cancelled) {
+        if (cancelled && scanner.isScanning) {
           await scanner.stop();
           scanner.clear();
         }
-      } catch(error) {
-        if(!cancelled) {
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Scanner error:',error);
           setScannerMessage(t.cameraError);
         }
       }
@@ -369,100 +481,135 @@ export default function App() {
     startScanner();
 
     return ()=>{
-      cancelled=true;
+      cancelled = true;
 
-      if(started && scanner.isScanning) {
-        scanner.stop()
-          .then(()=>scanner.clear())
-          .catch(()=>{});
+      if (scanner) {
+        Promise.resolve(startPromise)
+          .catch(()=>{})
+          .then(async ()=>{
+            try {
+              if (scanner.isScanning) {
+                await scanner.stop();
+              }
+
+              scanner.clear();
+            } catch {}
+          });
       }
 
-      scannerRef.current=null;
+      scannerRef.current = null;
     };
   },[scannerOpen]);
 
   async function deleteFood(id) {
-    const {error}=await supabase.from('food_entries')
-      .delete().eq('id',id);
+    const {error} = await supabase
+      .from('food_entries')
+      .delete()
+      .eq('id',id);
 
-    if(error) setMessage(error.message);
-    else {
+    if (error) {
+      setMessage(error.message);
+    } else {
       await loadEntries(session.user.id,date);
       await loadStats(session.user.id,period);
     }
   }
 
-  const totals=useMemo(()=>entries.reduce((a,x)=>({
-    kcal:a.kcal+Number(x.energy_kcal||0),
-    protein:a.protein+Number(x.protein_g||0),
-    carbs:a.carbs+Number(x.carbs_g||0),
-    fat:a.fat+Number(x.fat_g||0)
-  }),{kcal:0,protein:0,carbs:0,fat:0}),[entries]);
+  const totals = useMemo(()=>entries.reduce((a,x)=>({
+    kcal:a.kcal+Number(x.energy_kcal || 0),
+    protein:a.protein+Number(x.protein_g || 0),
+    carbs:a.carbs+Number(x.carbs_g || 0),
+    fat:a.fat+Number(x.fat_g || 0)
+  }),{
+    kcal:0,
+    protein:0,
+    carbs:0,
+    fat:0
+  }),[entries]);
 
-  const stats=useMemo(()=>{
-    const map={};
+  const stats = useMemo(()=>{
+    const map = {};
 
-    for(let i=period-1;i>=0;i--) {
-      const day=moveDate(today(),-i);
-      map[day]={
-        date:day,kcal:0,protein:0,carbs:0,fat:0,count:0
+    for (let i=period-1;i>=0;i--) {
+      const day = moveDate(today(),-i);
+
+      map[day] = {
+        date:day,
+        kcal:0,
+        protein:0,
+        carbs:0,
+        fat:0,
+        count:0
       };
     }
 
     statsEntries.forEach(item=>{
-      const d=new Date(item.consumed_at);
-      const day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const d = new Date(item.consumed_at);
 
-      if(!map[day]) return;
+      const day =
+        `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
-      map[day].kcal+=Number(item.energy_kcal||0);
-      map[day].protein+=Number(item.protein_g||0);
-      map[day].carbs+=Number(item.carbs_g||0);
-      map[day].fat+=Number(item.fat_g||0);
+      if (!map[day]) return;
+
+      map[day].kcal += Number(item.energy_kcal || 0);
+      map[day].protein += Number(item.protein_g || 0);
+      map[day].carbs += Number(item.carbs_g || 0);
+      map[day].fat += Number(item.fat_g || 0);
       map[day].count++;
     });
 
-    const list=Object.values(map);
-    const active=list.filter(x=>x.count>0);
+    const list = Object.values(map);
+    const active = list.filter(x=>x.count>0);
 
-    const sum=active.reduce((a,x)=>({
+    const sum = active.reduce((a,x)=>({
       kcal:a.kcal+x.kcal,
       protein:a.protein+x.protein,
       carbs:a.carbs+x.carbs,
       fat:a.fat+x.fat
-    }),{kcal:0,protein:0,carbs:0,fat:0});
+    }),{
+      kcal:0,
+      protein:0,
+      carbs:0,
+      fat:0
+    });
 
     return {
-      list,active,
+      list,
+      active,
       sum,
       days:active.length,
       count:statsEntries.length,
       average:{
-        kcal:active.length?sum.kcal/active.length:0,
-        protein:active.length?sum.protein/active.length:0,
-        carbs:active.length?sum.carbs/active.length:0,
-        fat:active.length?sum.fat/active.length:0
+        kcal:active.length ? sum.kcal/active.length : 0,
+        protein:active.length ? sum.protein/active.length : 0,
+        carbs:active.length ? sum.carbs/active.length : 0,
+        fat:active.length ? sum.fat/active.length : 0
       }
     };
   },[statsEntries,period]);
 
-  const maxKcal=Math.max(1,...stats.list.map(x=>x.kcal));
-  const maxMacro=Math.max(
-    1,...stats.list.flatMap(x=>[x.protein,x.carbs,x.fat])
+  const maxKcal = Math.max(1,...stats.list.map(x=>x.kcal));
+
+  const maxMacro = Math.max(
+    1,
+    ...stats.list.flatMap(x=>[x.protein,x.carbs,x.fat])
   );
 
-  const shortDate=(value)=>{
-    const d=new Date(value+'T12:00:00');
+  const shortDate = (value)=>{
+    const d = new Date(value+'T12:00:00');
+
     return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;
   };
 
-  if(!supabaseConfigured) return <main className="shell">
-    <h1>JURAFIT</h1>
-    <section className="panel">
-      <h2>Подключение Supabase не настроено</h2>
-      <p>Проверь настройки подключения.</p>
-    </section>
-  </main>;
+  if (!supabaseConfigured) {
+    return <main className="shell">
+      <h1>JURAFIT</h1>
+      <section className="panel">
+        <h2>Подключение Supabase не настроено</h2>
+        <p>Проверь настройки подключения.</p>
+      </section>
+    </main>;
+  }
 
   return <main className="shell jf">
     <header className="jf-header">
@@ -473,192 +620,353 @@ export default function App() {
           <p>{t.tagline}</p>
         </div>
       </div>
+
       <div className="actions">
-        <button className="lang" onClick={()=>setLang(lang==='ru'?'en':'ru')}>
+        <button
+          className="lang"
+          onClick={()=>setLang(lang==='ru'?'en':'ru')}
+        >
           {lang.toUpperCase()}
         </button>
-        {session && <button className="ghost" onClick={()=>supabase.auth.signOut()}>
-          {t.logout}
-        </button>}
+
+        {session && (
+          <button
+            className="ghost"
+            onClick={()=>supabase.auth.signOut()}
+          >
+            {t.logout}
+          </button>
+        )}
       </div>
     </header>
 
-    {!session ? <section className="panel auth">
-      <h2>{t.welcome}</h2>
-      <p className="muted">{t.subtitle}</p>
-      <label>{t.email}
-        <input type="email" value={email}
-          onChange={e=>setEmail(e.target.value)}/>
-      </label>
-      <label>{t.password}
-        <input type="password" value={password}
-          onChange={e=>setPassword(e.target.value)}/>
-      </label>
-      <div className="buttons">
-        <button disabled={busy||!email||password.length<6}
-          onClick={()=>auth('login')}>{t.login}</button>
-        <button className="secondary" disabled={busy||!email||password.length<6}
-          onClick={()=>auth('signup')}>{t.signup}</button>
-      </div>
-    </section> : <>
+    {!session ? (
+      <section className="panel auth">
+        <h2>{t.welcome}</h2>
+        <p className="muted">{t.subtitle}</p>
+
+        <label>
+          {t.email}
+          <input
+            type="email"
+            value={email}
+            onChange={e=>setEmail(e.target.value)}
+          />
+        </label>
+
+        <label>
+          {t.password}
+          <input
+            type="password"
+            value={password}
+            onChange={e=>setPassword(e.target.value)}
+          />
+        </label>
+
+        <div className="buttons">
+          <button
+            disabled={busy || !email || password.length<6}
+            onClick={()=>auth('login')}
+          >
+            {t.login}
+          </button>
+
+          <button
+            className="secondary"
+            disabled={busy || !email || password.length<6}
+            onClick={()=>auth('signup')}
+          >
+            {t.signup}
+          </button>
+        </div>
+      </section>
+    ) : <>
       <nav className="jf-nav">
-        <button className={tab==='diary'?'active':''}
-          onClick={()=>setTab('diary')}>{t.diary}</button>
-        <button className={tab==='search'?'active':''}
-          onClick={()=>setTab('search')}>{t.search}</button>
-        <button className={tab==='statistics'?'active':''}
-          onClick={()=>setTab('statistics')}>{t.statistics}</button>
+        <button
+          className={tab==='diary'?'active':''}
+          onClick={()=>setTab('diary')}
+        >
+          {t.diary}
+        </button>
+
+        <button
+          className={tab==='search'?'active':''}
+          onClick={()=>setTab('search')}
+        >
+          {t.search}
+        </button>
+
+        <button
+          className={tab==='statistics'?'active':''}
+          onClick={()=>setTab('statistics')}
+        >
+          {t.statistics}
+        </button>
       </nav>
 
       {tab==='diary' && <>
         <section className="panel">
           <h2>{t.chooseDate}</h2>
+
           <div className="date-controls">
-            <button className="secondary"
-              onClick={()=>setDate(d=>moveDate(d,-1))}>←</button>
-            <input type="date" value={date}
+            <button
+              className="secondary"
+              onClick={()=>setDate(d=>moveDate(d,-1))}
+            >
+              ←
+            </button>
+
+            <input
+              type="date"
+              value={date}
               max={today()}
-              onChange={e=>e.target.value&&setDate(e.target.value)}/>
-            <button className="secondary"
+              onChange={e=>e.target.value && setDate(e.target.value)}
+            />
+
+            <button
+              className="secondary"
               disabled={date>=today()}
-              onClick={()=>setDate(d=>moveDate(d,1))}>→</button>
+              onClick={()=>setDate(d=>moveDate(d,1))}
+            >
+              →
+            </button>
           </div>
-          <button className="ghost" onClick={()=>setDate(today())}>{t.today}</button>
+
+          <button
+            className="ghost"
+            onClick={()=>setDate(today())}
+          >
+            {t.today}
+          </button>
         </section>
 
         <section className="summary">
-          <div><span>{t.kcal}</span><strong>{Math.round(totals.kcal)}</strong><small>kcal</small></div>
-          <div><span>{t.protein}</span><strong>{totals.protein.toFixed(1)}</strong><small>g</small></div>
-          <div><span>{t.carbs}</span><strong>{totals.carbs.toFixed(1)}</strong><small>g</small></div>
-          <div><span>{t.fat}</span><strong>{totals.fat.toFixed(1)}</strong><small>g</small></div>
+          <div>
+            <span>{t.kcal}</span>
+            <strong>{Math.round(totals.kcal)}</strong>
+            <small>kcal</small>
+          </div>
+
+          <div>
+            <span>{t.protein}</span>
+            <strong>{totals.protein.toFixed(1)}</strong>
+            <small>g</small>
+          </div>
+
+          <div>
+            <span>{t.carbs}</span>
+            <strong>{totals.carbs.toFixed(1)}</strong>
+            <small>g</small>
+          </div>
+
+          <div>
+            <span>{t.fat}</span>
+            <strong>{totals.fat.toFixed(1)}</strong>
+            <small>g</small>
+          </div>
         </section>
 
         <section className="panel">
           <h2>{t.add}</h2>
+
           <form onSubmit={saveFood}>
-            <label>{t.food}
-              <input required value={form.food_name}
-                onChange={e=>setForm({...form,food_name:e.target.value})}/>
+            <label>
+              {t.food}
+              <input
+                required
+                value={form.food_name}
+                onChange={e=>setForm({...form,food_name:e.target.value})}
+              />
             </label>
+
             <div className="fields">
-              {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
+              {[
+                'amount_g',
+                'energy_kcal',
+                'protein_g',
+                'carbs_g',
+                'fat_g'
+              ].map((key,i)=>
                 <label key={key}>
                   {[t.grams,t.kcal,t.protein,t.carbs,t.fat][i]}
-                  <input type="number" min="0" step="0.1"
-                    required={i===0} value={form[key]}
-                    onChange={e=>setForm({...form,[key]:e.target.value})}/>
+
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    required={i===0}
+                    value={form[key]}
+                    onChange={e=>setForm({...form,[key]:e.target.value})}
+                  />
                 </label>
               )}
             </div>
-            <button disabled={busy}>{busy?t.loading:t.save}</button>
+
+            <button disabled={busy}>
+              {busy?t.loading:t.save}
+            </button>
           </form>
         </section>
 
         <section className="panel">
           <h2>{t.diary}</h2>
-          {entries.length===0?<p className="muted">{t.noItems}</p>:
-            entries.map(item=><div className="entry" key={item.id}>
-              <div><b>{item.food_name}</b>
-                <p>{item.amount_g} g · {item.energy_kcal??'—'} kcal</p>
+
+          {entries.length===0 ? (
+            <p className="muted">{t.noItems}</p>
+          ) : (
+            entries.map(item=>
+              <div className="entry" key={item.id}>
+                <div>
+                  <b>{item.food_name}</b>
+                  <p>{item.amount_g} g · {item.energy_kcal ?? '—'} kcal</p>
+                </div>
+
+                <button
+                  className="delete"
+                  onClick={()=>deleteFood(item.id)}
+                >
+                  {t.delete}
+                </button>
               </div>
-              <button className="delete" onClick={()=>deleteFood(item.id)}>
-                {t.delete}
-              </button>
-            </div>)
-          }
+            )
+          )}
         </section>
       </>}
 
-      {tab==='search' && <section className="panel">
-        <h2>{t.search}</h2>
+      {tab==='search' && (
+        <section className="panel">
+          <h2>{t.search}</h2>
 
-        <section className="scanner-panel">
-          <h3>{t.scanner}</h3>
-          <p className="muted">{t.scanHint}</p>
+          <section className="scanner-panel">
+            <h3>{t.scanner}</h3>
+            <p className="muted">{t.scanHint}</p>
 
-          {!scannerOpen ? (
-            <button
-              disabled={scanBusy}
-              onClick={()=>{
-                setScannerMessage('');
-                setScannerOpen(true);
-              }}>
-              {t.startScan}
-            </button>
-          ) : (
-            <button className="secondary"
-              onClick={()=>setScannerOpen(false)}>
-              {t.stopScan}
-            </button>
-          )}
+            {!scannerOpen ? (
+              <button
+                disabled={scanBusy}
+                onClick={()=>{
+                  setScannerMessage('');
+                  setScannerOpen(true);
+                }}
+              >
+                {t.startScan}
+              </button>
+            ) : (
+              <button
+                className="secondary"
+                onClick={()=>setScannerOpen(false)}
+              >
+                {t.stopScan}
+              </button>
+            )}
 
-          {scannerOpen && (
-            <div
-              id="jurafit-reader"
-              style={{
-                width:'100%',
-                maxWidth:'420px',
-                margin:'16px auto',
-                overflow:'hidden',
-                borderRadius:'14px'
-              }}
+            {scannerOpen && (
+              <div
+                id="jurafit-reader"
+                style={{
+                  width:'100%',
+                  maxWidth:'420px',
+                  margin:'16px auto',
+                  overflow:'hidden',
+                  borderRadius:'14px'
+                }}
+              />
+            )}
+
+            {scannerMessage && (
+              <p className="message">{scannerMessage}</p>
+            )}
+          </section>
+
+          <div className="search-row">
+            <input
+              placeholder={t.searchPlaceholder}
+              value={query}
+              onChange={e=>setQuery(e.target.value)}
+              onKeyDown={e=>e.key==='Enter' && search()}
             />
-          )}
 
-          {scannerMessage && (
-            <p className="message">{scannerMessage}</p>
+            <button
+              disabled={busy || !query.trim()}
+              onClick={search}
+            >
+              {busy?t.loading:t.searchButton}
+            </button>
+          </div>
+
+          <p className="muted">
+            Open Food Facts · Данные на 100 г. Проверяй информацию на упаковке.
+          </p>
+
+          <h3>{t.results}</h3>
+
+          {results.length===0 ? (
+            <p className="muted">{t.emptySearch}</p>
+          ) : (
+            results.map((food,i)=>
+              <div className="entry" key={i}>
+                <div>
+                  <b>{food.name}</b>
+                  <p>{food.brand}</p>
+                  <small>
+                    {food.kcal ?? '—'} kcal ·
+                    Б {food.protein ?? '—'} ·
+                    У {food.carbs ?? '—'} ·
+                    Ж {food.fat ?? '—'}
+                  </small>
+                </div>
+
+                <button onClick={()=>selectFood(food)}>
+                  {t.addFound}
+                </button>
+              </div>
+            )
           )}
         </section>
-
-        <div className="search-row">
-          <input placeholder={t.searchPlaceholder}
-            value={query} onChange={e=>setQuery(e.target.value)}
-            onKeyDown={e=>e.key==='Enter'&&search()}/>
-          <button disabled={busy||!query.trim()} onClick={search}>
-            {busy?t.loading:t.searchButton}
-          </button>
-        </div>
-        <p className="muted">Open Food Facts · Данные на 100 г. Проверяй информацию на упаковке.</p>
-        <h3>{t.results}</h3>
-        {results.length===0?<p className="muted">{t.emptySearch}</p>:
-          results.map((food,i)=><div className="entry" key={i}>
-            <div>
-              <b>{food.name}</b>
-              <p>{food.brand}</p>
-              <small>{food.kcal??'—'} kcal · Б {food.protein??'—'} · У {food.carbs??'—'} · Ж {food.fat??'—'}</small>
-            </div>
-            <button onClick={()=>selectFood(food)}>{t.addFound}</button>
-          </div>)
-        }
-      </section>}
+      )}
 
       {tab==='statistics' && <>
         <section className="panel">
           <h2>{t.statistics}</h2>
           <p className="muted">{t.period}</p>
+
           <div className="jf-nav">
-            <button className={period===7?'active':''}
-              onClick={()=>setPeriod(7)}>{t.week}</button>
-            <button className={period===30?'active':''}
-              onClick={()=>setPeriod(30)}>{t.month}</button>
+            <button
+              className={period===7?'active':''}
+              onClick={()=>setPeriod(7)}
+            >
+              {t.week}
+            </button>
+
+            <button
+              className={period===30?'active':''}
+              onClick={()=>setPeriod(30)}
+            >
+              {t.month}
+            </button>
           </div>
 
-          {statsBusy?<p className="muted">{t.loading}</p>:<>
+          {statsBusy ? (
+            <p className="muted">{t.loading}</p>
+          ) : <>
             <section className="summary">
               <div>
                 <span>{t.average} · {t.kcal}</span>
                 <strong>{Math.round(stats.average.kcal)}</strong>
                 <small>kcal</small>
               </div>
+
               <div>
                 <span>{t.activeDays}</span>
                 <strong>{stats.days}</strong>
                 <small>/ {period}</small>
               </div>
+
               <div>
                 <span>{t.entriesCount}</span>
                 <strong>{stats.count}</strong>
               </div>
+
               <div>
                 <span>{t.average} · {t.protein}</span>
                 <strong>{stats.average.protein.toFixed(1)}</strong>
@@ -666,49 +974,92 @@ export default function App() {
               </div>
             </section>
 
-            {stats.count===0?<p className="muted">{t.noStats}</p>:<>
+            {stats.count===0 ? (
+              <p className="muted">{t.noStats}</p>
+            ) : <>
               <h3>{t.kcalChart}</h3>
+
               <div className="jf-chart">
-                {stats.list.map(day=><div className="jf-bar-column" key={day.date}>
-                  <span className="jf-bar-value">
-                    {day.kcal?Math.round(day.kcal):''}
-                  </span>
-                  <div className="jf-bar-track">
-                    <div className="jf-bar"
-                      style={{height:`${Math.max(day.kcal?3:0,day.kcal/maxKcal*100)}%`}}/>
+                {stats.list.map(day=>
+                  <div className="jf-bar-column" key={day.date}>
+                    <span className="jf-bar-value">
+                      {day.kcal ? Math.round(day.kcal) : ''}
+                    </span>
+
+                    <div className="jf-bar-track">
+                      <div
+                        className="jf-bar"
+                        style={{
+                          height:`${Math.max(
+                            day.kcal ? 3 : 0,
+                            day.kcal/maxKcal*100
+                          )}%`
+                        }}
+                      />
+                    </div>
+
+                    <small>{shortDate(day.date)}</small>
                   </div>
-                  <small>{shortDate(day.date)}</small>
-                </div>)}
+                )}
               </div>
 
               <h3>{t.macroChart}</h3>
+
               <div className="jf-macro-list">
                 {[
-                  {name:t.protein,key:'protein',value:stats.sum.protein},
-                  {name:t.carbs,key:'carbs',value:stats.sum.carbs},
-                  {name:t.fat,key:'fat',value:stats.sum.fat}
-                ].map(item=><div className="jf-macro" key={item.key}>
-                  <div className="jf-macro-heading">
-                    <b>{item.name}</b>
-                    <span>{item.value.toFixed(1)} g</span>
+                  {
+                    name:t.protein,
+                    key:'protein',
+                    value:stats.sum.protein
+                  },
+                  {
+                    name:t.carbs,
+                    key:'carbs',
+                    value:stats.sum.carbs
+                  },
+                  {
+                    name:t.fat,
+                    key:'fat',
+                    value:stats.sum.fat
+                  }
+                ].map(item=>
+                  <div className="jf-macro" key={item.key}>
+                    <div className="jf-macro-heading">
+                      <b>{item.name}</b>
+                      <span>{item.value.toFixed(1)} g</span>
+                    </div>
+
+                    <div className="jf-macro-track">
+                      <div
+                        className="jf-macro-fill"
+                        style={{
+                          width:`${item.value/maxMacro*100}%`
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="jf-macro-track">
-                    <div className="jf-macro-fill"
-                      style={{width:`${item.value/maxMacro*100}%`}}/>
-                  </div>
-                </div>)}
+                )}
               </div>
 
               <h3>{t.foodDays}</h3>
-              {stats.list.filter(x=>x.count>0).slice().reverse().map(day=>
-                <div className="entry" key={day.date}>
-                  <div>
-                    <b>{shortDate(day.date)}</b>
-                    <p>{day.count} {lang==='ru'?'записей':'entries'}</p>
+
+              {stats.list
+                .filter(x=>x.count>0)
+                .slice()
+                .reverse()
+                .map(day=>
+                  <div className="entry" key={day.date}>
+                    <div>
+                      <b>{shortDate(day.date)}</b>
+                      <p>
+                        {day.count} {lang==='ru'?'записей':'entries'}
+                      </p>
+                    </div>
+
+                    <strong>{Math.round(day.kcal)} kcal</strong>
                   </div>
-                  <strong>{Math.round(day.kcal)} kcal</strong>
-                </div>
-              )}
+                )
+              }
             </>}
           </>}
         </section>
@@ -716,6 +1067,7 @@ export default function App() {
     </>}
 
     {message && <p className="message">{message}</p>}
+
     <footer>JURAFIT · NUTRITION & WELLBEING</footer>
   </main>;
 }
