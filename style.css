@@ -2,7 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', sans-serif;
   color: #f4f7f2;
   background: #090d0b;
   font-synthesis: none;
@@ -28,6 +28,11 @@ button, input, select {
 
 button {
   cursor: pointer;
+  transition: .2s ease;
+}
+
+button:active {
+  transform: scale(.97);
 }
 
 .shell {
@@ -51,6 +56,17 @@ button {
   font-size: 25px;
   font-weight: 900;
   letter-spacing: -1.2px;
+}
+
+.brand h1 {
+  margin: 0;
+}
+
+.brand p {
+  margin: 3px 0 0;
+  color: #87968b;
+  font-size: 10px;
+  letter-spacing: 1px;
 }
 
 .logo {
@@ -116,7 +132,7 @@ button {
 }
 
 h1, h2, h3 {
-  letter-spacing: -0.7px;
+  letter-spacing: -.7px;
 }
 
 h2 {
@@ -133,7 +149,15 @@ h2 {
   border-radius: 24px;
 }
 
-.auth input, .fields input, .search-row input {
+label {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 14px;
+  color: #aab9ad;
+  font-size: 13px;
+}
+
+input {
   width: 100%;
   min-width: 0;
   padding: 14px;
@@ -149,6 +173,10 @@ input:focus {
   box-shadow: 0 0 0 3px #a3f36b18;
 }
 
+input[type="date"] {
+  color-scheme: dark;
+}
+
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -156,9 +184,6 @@ input:focus {
 }
 
 .fields label {
-  display: grid;
-  gap: 7px;
-  color: #aab9ad;
   font-size: 12px;
 }
 
@@ -166,15 +191,9 @@ input:focus {
   grid-column: 1 / -1;
 }
 
-button:not(.jf-nav button) {
-  transition: 0.2s ease;
-}
-
-button:active {
-  transform: scale(.97);
-}
-
-.buttons button, .auth button {
+.buttons button, .auth button, form > button,
+.search-row button, .entry button:not(.delete),
+.scanner-panel > button {
   padding: 13px 18px;
   border: 0;
   border-radius: 12px;
@@ -200,11 +219,7 @@ button:active {
 }
 
 .date-controls input {
-  padding: 10px;
-  color: #e9f2e9;
-  background: #111813;
-  border: 1px solid #344438;
-  border-radius: 10px;
+  max-width: 190px;
 }
 
 .summary {
@@ -246,6 +261,11 @@ button:active {
   margin-bottom: 5px;
 }
 
+.entry p {
+  margin: 5px 0;
+  color: #87968b;
+}
+
 .delete {
   padding: 9px 12px;
   color: #ff8d8d;
@@ -260,13 +280,40 @@ button:active {
   margin-bottom: 17px;
 }
 
-.search-row button {
-  padding: 0 18px;
-  color: #10180f;
-  background: #a3f36b;
-  border: 0;
+.search-row input {
+  flex: 1;
+}
+
+.scanner-panel {
+  padding: 17px;
+  margin: 15px 0 22px;
+  background: #0d150f;
+  border: 1px solid #29392d;
+  border-radius: 16px;
+}
+
+#jurafit-reader {
+  background: #090d0b;
+  border: 1px solid #344438;
+  min-height: 10px;
+}
+
+#jurafit-reader video {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  background: #090d0b;
+  border-radius: 14px;
+}
+
+.message {
+  padding: 12px;
+  margin: 12px 0;
+  color: #dce8dc;
+  background: #18221b;
+  border: 1px solid #344438;
   border-radius: 12px;
-  font-weight: 800;
 }
 
 .muted, .footer {
@@ -275,17 +322,81 @@ button:active {
   line-height: 1.6;
 }
 
-.message {
-  padding: 12px;
-  margin: 12px 0;
-  color: #b8f58d;
-  background: #1c3020;
-  border-radius: 12px;
+.jf-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 190px;
+  overflow-x: auto;
+  padding: 15px 0;
 }
 
-.footer {
-  padding: 20px 0;
+.jf-bar-column {
+  flex: 1;
+  min-width: 20px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+}
+
+.jf-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 120px;
+  background: #18221b;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.jf-bar {
+  width: 100%;
+  background: #a3f36b;
+  border-radius: 7px;
+}
+
+.jf-bar-column small, .jf-bar-value {
+  color: #87968b;
+  font-size: 9px;
+}
+
+.jf-macro {
+  margin: 15px 0;
+}
+
+.jf-macro-heading {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+
+.jf-macro-track {
+  height: 9px;
+  overflow: hidden;
+  background: #253129;
+  border-radius: 10px;
+}
+
+.jf-macro-fill {
+  height: 100%;
+  background: #a3f36b;
+  border-radius: 10px;
+}
+
+footer {
+  padding: 25px 0;
+  color: #718075;
   text-align: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
 }
 
 @media (max-width: 520px) {
