@@ -27,10 +27,11 @@ const translations = {
   ru:{
     tagline:'ТВОЙ ДНЕВНИК ПИТАНИЯ',
     today:'Сегодня', diary:'Дневник', search:'Поиск продуктов',
-    statistics:'Статистика', add:'Добавить продукт',
-    food:'Название продукта', grams:'Количество, г',
-    kcal:'Калории', protein:'Белки', carbs:'Углеводы',
-    fat:'Жиры', save:'Сохранить', delete:'Удалить',
+    statistics:'Статистика', water:'Вода',
+    add:'Добавить продукт', food:'Название продукта',
+    grams:'Количество, г', kcal:'Калории',
+    protein:'Белки', carbs:'Углеводы', fat:'Жиры',
+    save:'Сохранить', delete:'Удалить',
     email:'Электронная почта', password:'Пароль',
     login:'Войти', signup:'Регистрация', logout:'Выйти',
     noItems:'Записей пока нет',
@@ -61,15 +62,24 @@ const translations = {
     manualHint:'Продукта нет в базе. Введи данные с упаковки.',
     barcode:'Штрихкод',
     useProduct:'Перенести в дневник',
-    cancel:'Отмена'
+    cancel:'Отмена',
+    waterTitle:'Учёт воды',
+    waterToday:'Выпито за день',
+    waterAdd:'Добавить воду',
+    waterCustom:'Свой объём, мл',
+    waterHistory:'История воды',
+    waterEmpty:'Пока нет записей о воде',
+    waterAdded:'Вода добавлена',
+    waterError:'Не удалось сохранить воду'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
     today:'Today', diary:'Diary', search:'Food search',
-    statistics:'Statistics', add:'Add food',
-    food:'Food name', grams:'Amount, g',
-    kcal:'Calories', protein:'Protein', carbs:'Carbs',
-    fat:'Fat', save:'Save', delete:'Delete',
+    statistics:'Statistics', water:'Water',
+    add:'Add food', food:'Food name',
+    grams:'Amount, g', kcal:'Calories',
+    protein:'Protein', carbs:'Carbs', fat:'Fat',
+    save:'Save', delete:'Delete',
     email:'Email', password:'Password',
     login:'Sign in', signup:'Sign up', logout:'Sign out',
     noItems:'No entries yet',
@@ -100,7 +110,15 @@ const translations = {
     manualHint:'Product is not in the database. Enter details from the package.',
     barcode:'Barcode',
     useProduct:'Add to diary',
-    cancel:'Cancel'
+    cancel:'Cancel',
+    waterTitle:'Water tracker',
+    waterToday:'Water today',
+    waterAdd:'Add water',
+    waterCustom:'Custom amount, ml',
+    waterHistory:'Water history',
+    waterEmpty:'No water entries yet',
+    waterAdded:'Water added',
+    waterError:'Could not save water'
   }
 };
 
@@ -180,6 +198,11 @@ export default function App() {
   const [scanBusy,setScanBusy] = useState(false);
   const [barcodeDraft,setBarcodeDraft] = useState(null);
 
+  // Water tracker state
+  const [waterEntries,setWaterEntries] = useState([]);
+  const [waterAmount,setWaterAmount] = useState('250');
+  const [waterBusy,setWaterBusy] = useState(false);
+
   useEffect(()=>{
     if (!supabase) return;
 
@@ -208,6 +231,26 @@ export default function App() {
     else setEntries(data || []);
   }
 
+  async function loadWater(userId,selectedDate=date) {
+    const start = new Date(selectedDate+'T00:00:00').toISOString();
+    const end = new Date(moveDate(selectedDate,1)+'T00:00:00').toISOString();
+
+    const {data,error} = await supabase
+      .from('water_entries')
+      .select('*')
+      .eq('user_id',userId)
+      .gte('consumed_at',start)
+      .lt('consumed_at',end)
+      .order('consumed_at',{ascending:false});
+
+    if (error) {
+      setMessage(error.message);
+      setWaterEntries([]);
+    } else {
+      setWaterEntries(data || []);
+    }
+  }
+
   async function loadStats(userId,days) {
     setStatsBusy(true);
     const endDate = today();
@@ -230,8 +273,13 @@ export default function App() {
   }
 
   useEffect(()=>{
-    if (session?.user?.id) loadEntries(session.user.id,date);
-    else setEntries([]);
+    if (session?.user?.id) {
+      loadEntries(session.user.id,date);
+      loadWater(session.user.id,date);
+    } else {
+      setEntries([]);
+      setWaterEntries([]);
+    }
   },[session?.user?.id,date]);
 
   useEffect(()=>{
@@ -294,6 +342,48 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function addWater(amount) {
+    const ml = Number(amount);
+
+    if (!session?.user || !Number.isFinite(ml) || ml<=0 || ml>5000) {
+      setMessage(lang==='ru'
+        ? 'Введи объём от 1 до 5000 мл.'
+        : 'Enter an amount from 1 to 5000 ml.'
+      );
+      return;
+    }
+
+    setWaterBusy(true);
+    setMessage('');
+
+    const {error} = await supabase
+      .from('water_entries')
+      .insert({
+        user_id:session.user.id,
+        amount_ml:Math.round(ml),
+        consumed_at:new Date(date+'T12:00:00').toISOString()
+      });
+
+    if (error) {
+      setMessage(t.waterError+': '+error.message);
+    } else {
+      setMessage('✓ '+t.waterAdded);
+      await loadWater(session.user.id,date);
+    }
+
+    setWaterBusy(false);
+  }
+
+  async function deleteWater(id) {
+    const {error} = await supabase
+      .from('water_entries')
+      .delete()
+      .eq('id',id);
+
+    if (error) setMessage(error.message);
+    else await loadWater(session.user.id,date);
   }
 
   async function search() {
@@ -487,6 +577,11 @@ export default function App() {
     fat:a.fat+Number(x.fat_g || 0)
   }),{kcal:0,protein:0,carbs:0,fat:0}),[entries]);
 
+  const waterTotal = useMemo(
+    ()=>waterEntries.reduce((sum,item)=>sum+Number(item.amount_ml || 0),0),
+    [waterEntries]
+  );
+
   const stats = useMemo(()=>{
     const map = {};
 
@@ -594,6 +689,7 @@ export default function App() {
       <nav className="jf-nav">
         <button className={tab==='diary'?'active':''} onClick={()=>setTab('diary')}>{t.diary}</button>
         <button className={tab==='search'?'active':''} onClick={()=>setTab('search')}>{t.search}</button>
+        <button className={tab==='water'?'active':''} onClick={()=>setTab('water')}>{t.water}</button>
         <button className={tab==='statistics'?'active':''} onClick={()=>setTab('statistics')}>{t.statistics}</button>
       </nav>
 
@@ -641,6 +737,71 @@ export default function App() {
             entries.map(item=><div className="entry" key={item.id}>
               <div><b>{item.food_name}</b><p>{item.amount_g} g · {item.energy_kcal ?? '—'} kcal</p></div>
               <button className="delete" onClick={()=>deleteFood(item.id)}>{t.delete}</button>
+            </div>)
+          }
+        </section>
+      </>}
+
+      {tab==='water' && <>
+        <section className="panel">
+          <h2>{t.waterTitle}</h2>
+          <p className="muted">{t.chooseDate}</p>
+          <div className="date-controls">
+            <button className="secondary" onClick={()=>setDate(d=>moveDate(d,-1))}>←</button>
+            <input type="date" value={date} max={today()} onChange={e=>e.target.value && setDate(e.target.value)} />
+            <button className="secondary" disabled={date>=today()} onClick={()=>setDate(d=>moveDate(d,1))}>→</button>
+          </div>
+          <button className="ghost" onClick={()=>setDate(today())}>{t.today}</button>
+        </section>
+
+        <section className="panel" style={{textAlign:'center'}}>
+          <div style={{fontSize:'48px',marginBottom:'8px'}}>💧</div>
+          <p className="muted">{t.waterToday}</p>
+          <div style={{fontSize:'42px',fontWeight:800,color:'#a3f36b'}}>
+            {waterTotal.toLocaleString()} <span style={{fontSize:'18px'}}>ml</span>
+          </div>
+          <p className="muted">{(waterTotal/1000).toFixed(2)} л</p>
+        </section>
+
+        <section className="panel">
+          <h2>{t.waterAdd}</h2>
+          <div className="buttons" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'10px'}}>
+            {[150,250,500].map(amount=>
+              <button key={amount} type="button" disabled={waterBusy} onClick={()=>addWater(amount)}>
+                +{amount} мл
+              </button>
+            )}
+          </div>
+
+          <label style={{display:'block',marginTop:'18px'}}>
+            {t.waterCustom}
+            <input
+              type="number"
+              min="1"
+              max="5000"
+              step="1"
+              value={waterAmount}
+              onChange={e=>setWaterAmount(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={waterBusy || !waterAmount || Number(waterAmount)<=0 || Number(waterAmount)>5000}
+            onClick={()=>addWater(waterAmount)}
+          >
+            {waterBusy?t.loading:t.waterAdd}
+          </button>
+        </section>
+
+        <section className="panel">
+          <h2>{t.waterHistory}</h2>
+          {waterEntries.length===0 ? <p className="muted">{t.waterEmpty}</p> :
+            waterEntries.map(item=><div className="entry" key={item.id}>
+              <div>
+                <b>💧 {item.amount_ml} мл</b>
+                <p>{new Date(item.consumed_at).toLocaleTimeString(lang==='ru'?'ru-RU':'en-US',{hour:'2-digit',minute:'2-digit'})}</p>
+              </div>
+              <button className="delete" onClick={()=>deleteWater(item.id)}>{t.delete}</button>
             </div>)
           }
         </section>
