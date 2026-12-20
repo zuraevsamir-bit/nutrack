@@ -36,7 +36,13 @@ const translations = {
     welcome:'Добро пожаловать в JURAFIT',
     subtitle:'Следи за питанием и своим самочувствием',
     error:'Произошла ошибка',emptySearch:'Ничего не найдено',
-    recent:'Последние записи',manual:'Ручной ввод'
+    recent:'Последние записи',manual:'Ручной ввод',
+    week:'7 дней',month:'30 дней',
+    average:'Среднее за день',activeDays:'Дней с записями',
+    foodDays:'Динамика питания',macroChart:'Питательные вещества',
+    noStats:'За этот период записей пока нет',
+    entriesCount:'Всего записей',period:'Период',
+    kcalChart:'Калории по дням'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',today:'Today',
@@ -55,7 +61,13 @@ const translations = {
     welcome:'Welcome to JURAFIT',
     subtitle:'Track your nutrition and wellbeing',
     error:'An error occurred',emptySearch:'Nothing found',
-    recent:'Recent entries',manual:'Manual entry'
+    recent:'Recent entries',manual:'Manual entry',
+    week:'7 days',month:'30 days',
+    average:'Daily average',activeDays:'Days with entries',
+    foodDays:'Nutrition activity',macroChart:'Nutrients',
+    noStats:'No entries during this period',
+    entriesCount:'Total entries',period:'Period',
+    kcalChart:'Calories by day'
   }
 };
 
@@ -97,7 +109,10 @@ export default function App() {
   const [query,setQuery] = useState('');
   const [results,setResults] = useState([]);
   const [busy,setBusy] = useState(false);
+  const [statsBusy,setStatsBusy] = useState(false);
   const [message,setMessage] = useState('');
+  const [period,setPeriod] = useState(7);
+  const [statsEntries,setStatsEntries] = useState([]);
 
   useEffect(()=>{
     if(!supabase) return;
@@ -129,10 +144,44 @@ export default function App() {
     else setEntries(data || []);
   }
 
+  async function loadStats(userId,days) {
+    setStatsBusy(true);
+
+    const endDate=today();
+    const startDate=moveDate(endDate,1-days);
+    const start=new Date(startDate+'T00:00:00').toISOString();
+    const end=new Date(moveDate(endDate,1)+'T00:00:00').toISOString();
+
+    const {data,error}=await supabase
+      .from('food_entries')
+      .select('*')
+      .eq('user_id',userId)
+      .gte('consumed_at',start)
+      .lt('consumed_at',end)
+      .order('consumed_at',{ascending:true});
+
+    if(error) {
+      setMessage(error.message);
+      setStatsEntries([]);
+    } else {
+      setStatsEntries(data || []);
+    }
+
+    setStatsBusy(false);
+  }
+
   useEffect(()=>{
     if(session?.user?.id) loadEntries(session.user.id,date);
     else setEntries([]);
   },[session?.user?.id,date]);
+
+  useEffect(()=>{
+    if(session?.user?.id) {
+      loadStats(session.user.id,period);
+    } else {
+      setStatsEntries([]);
+    }
+  },[session?.user?.id,period]);
 
   async function auth(kind) {
     setBusy(true);
@@ -177,6 +226,7 @@ export default function App() {
       setForm(initialForm);
       setMessage('✓ '+t.save);
       await loadEntries(session.user.id,date);
+      await loadStats(session.user.id,period);
     }
 
     setBusy(false);
@@ -212,7 +262,10 @@ export default function App() {
       .delete().eq('id',id);
 
     if(error) setMessage(error.message);
-    else await loadEntries(session.user.id,date);
+    else {
+      await loadEntries(session.user.id,date);
+      await loadStats(session.user.id,period);
+    }
   }
 
   const totals=useMemo(()=>entries.reduce((a,x)=>({
@@ -222,13 +275,60 @@ export default function App() {
     fat:a.fat+Number(x.fat_g||0)
   }),{kcal:0,protein:0,carbs:0,fat:0}),[entries]);
 
-  const days=useMemo(()=>{
-    const result={};
-    entries.forEach(x=>{
-      result[x.food_name]=(result[x.food_name]||0)+1;
+  const stats=useMemo(()=>{
+    const map={};
+
+    for(let i=period-1;i>=0;i--) {
+      const day=moveDate(today(),-i);
+      map[day]={
+        date:day,kcal:0,protein:0,carbs:0,fat:0,count:0
+      };
+    }
+
+    statsEntries.forEach(item=>{
+      const day=new Date(item.consumed_at).toLocaleDateString('en-CA');
+      if(!map[day]) return;
+
+      map[day].kcal+=Number(item.energy_kcal||0);
+      map[day].protein+=Number(item.protein_g||0);
+      map[day].carbs+=Number(item.carbs_g||0);
+      map[day].fat+=Number(item.fat_g||0);
+      map[day].count++;
     });
-    return result;
-  },[entries]);
+
+    const list=Object.values(map);
+    const active=list.filter(x=>x.count>0);
+
+    const sum=active.reduce((a,x)=>({
+      kcal:a.kcal+x.kcal,
+      protein:a.protein+x.protein,
+      carbs:a.carbs+x.carbs,
+      fat:a.fat+x.fat
+    }),{kcal:0,protein:0,carbs:0,fat:0});
+
+    return {
+      list,active,
+      sum,
+      days:active.length,
+      count:statsEntries.length,
+      average:{
+        kcal:active.length?sum.kcal/active.length:0,
+        protein:active.length?sum.protein/active.length:0,
+        carbs:active.length?sum.carbs/active.length:0,
+        fat:active.length?sum.fat/active.length:0
+      }
+    };
+  },[statsEntries,period]);
+
+  const maxKcal=Math.max(1,...stats.list.map(x=>x.kcal));
+  const maxMacro=Math.max(
+    1,...stats.list.flatMap(x=>[x.protein,x.carbs,x.fat])
+  );
+
+  const shortDate=(value)=>{
+    const d=new Date(value+'T12:00:00');
+    return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;
+  };
 
   if(!supabaseConfigured) return <main className="shell">
     <h1>JURAFIT</h1>
@@ -367,24 +467,87 @@ export default function App() {
         }
       </section>}
 
-      {tab==='statistics' && <section className="panel">
-        <h2>{t.statistics}</h2>
-        <p className="muted">Статистика выбранного дня</p>
-        <section className="summary">
-          <div><span>{t.kcal}</span><strong>{Math.round(totals.kcal)}</strong></div>
-          <div><span>{t.protein}</span><strong>{totals.protein.toFixed(1)}</strong></div>
-          <div><span>{t.carbs}</span><strong>{totals.carbs.toFixed(1)}</strong></div>
-          <div><span>{t.fat}</span><strong>{totals.fat.toFixed(1)}</strong></div>
+      {tab==='statistics' && <>
+        <section className="panel">
+          <h2>{t.statistics}</h2>
+          <p className="muted">{t.period}</p>
+          <div className="jf-nav">
+            <button className={period===7?'active':''}
+              onClick={()=>setPeriod(7)}>{t.week}</button>
+            <button className={period===30?'active':''}
+              onClick={()=>setPeriod(30)}>{t.month}</button>
+          </div>
+
+          {statsBusy?<p className="muted">{t.loading}</p>:<>
+            <section className="summary">
+              <div>
+                <span>{t.average} · {t.kcal}</span>
+                <strong>{Math.round(stats.average.kcal)}</strong>
+                <small>kcal</small>
+              </div>
+              <div>
+                <span>{t.activeDays}</span>
+                <strong>{stats.days}</strong>
+                <small>/ {period}</small>
+              </div>
+              <div>
+                <span>{t.entriesCount}</span>
+                <strong>{stats.count}</strong>
+              </div>
+              <div>
+                <span>{t.average} · {t.protein}</span>
+                <strong>{stats.average.protein.toFixed(1)}</strong>
+                <small>g</small>
+              </div>
+            </section>
+
+            {stats.count===0?<p className="muted">{t.noStats}</p>:<>
+              <h3>{t.kcalChart}</h3>
+              <div className="jf-chart">
+                {stats.list.map(day=><div className="jf-bar-column" key={day.date}>
+                  <span className="jf-bar-value">
+                    {day.kcal?Math.round(day.kcal):''}
+                  </span>
+                  <div className="jf-bar-track">
+                    <div className="jf-bar"
+                      style={{height:`${Math.max(day.kcal?3:0,day.kcal/maxKcal*100)}%`}}/>
+                  </div>
+                  <small>{shortDate(day.date)}</small>
+                </div>)}
+              </div>
+
+              <h3>{t.macroChart}</h3>
+              <div className="jf-macro-list">
+                {[
+                  {name:t.protein,key:'protein',value:stats.sum.protein},
+                  {name:t.carbs,key:'carbs',value:stats.sum.carbs},
+                  {name:t.fat,key:'fat',value:stats.sum.fat}
+                ].map(item=><div className="jf-macro" key={item.key}>
+                  <div className="jf-macro-heading">
+                    <b>{item.name}</b>
+                    <span>{item.value.toFixed(1)} g</span>
+                  </div>
+                  <div className="jf-macro-track">
+                    <div className="jf-macro-fill"
+                      style={{width:`${item.value/maxMacro*100}%`}}/>
+                  </div>
+                </div>)}
+              </div>
+
+              <h3>{t.foodDays}</h3>
+              {stats.list.filter(x=>x.count>0).slice().reverse().map(day=>
+                <div className="entry" key={day.date}>
+                  <div>
+                    <b>{shortDate(day.date)}</b>
+                    <p>{day.count} {lang==='ru'?'записей':'entries'}</p>
+                  </div>
+                  <strong>{Math.round(day.kcal)} kcal</strong>
+                </div>
+              )}
+            </>}
+          </>}
         </section>
-        <h3>{t.recent}</h3>
-        {entries.length===0?<p>{t.noItems}</p>:
-          Object.entries(days).map(([name,count])=>
-            <div className="entry" key={name}>
-              <b>{name}</b><span>{count}×</span>
-            </div>
-          )
-        }
-      </section>}
+      </>}
     </>}
 
     {message && <p className="message">{message}</p>}
