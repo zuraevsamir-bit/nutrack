@@ -27,3 +27,4 @@ Row Level Security must be enabled and policies must restrict each authenticated
 
 ## Notes
 This is a starter project, not a deployed production app. Photo-based food recognition, barcode lookup, date filtering, profile settings, and production PWA/offline support are not implemented yet.
+NUTRACK update
