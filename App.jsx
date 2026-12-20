@@ -232,17 +232,22 @@ export default function App() {
     setBusy(true);
     setMessage('');
 
-    const result = kind==='signup'
-      ? await supabase.auth.signUp({email,password})
-      : await supabase.auth.signInWithPassword({email,password});
+    try {
+      const result = kind==='signup'
+        ? await supabase.auth.signUp({email,password})
+        : await supabase.auth.signInWithPassword({email,password});
 
-    setBusy(false);
-    setMessage(result.error
-      ? result.error.message
-      : kind==='signup'
-        ? 'Проверь почту для подтверждения регистрации.'
-        : ''
-    );
+      setMessage(result.error
+        ? result.error.message
+        : kind==='signup'
+          ? 'Проверь почту для подтверждения регистрации.'
+          : ''
+      );
+    } catch (error) {
+      setMessage(error.message || t.error);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveFood(e) {
@@ -263,17 +268,21 @@ export default function App() {
       consumed_at:new Date(date+'T12:00:00').toISOString()
     };
 
-    const {error} = await supabase.from('food_entries').insert(payload);
+    try {
+      const {error} = await supabase.from('food_entries').insert(payload);
 
-    if (error) setMessage(error.message);
-    else {
-      setForm(initialForm);
-      setMessage('✓ '+t.save);
-      await loadEntries(session.user.id,date);
-      await loadStats(session.user.id,period);
+      if (error) setMessage(error.message);
+      else {
+        setForm(initialForm);
+        setMessage('✓ '+t.save);
+        await loadEntries(session.user.id,date);
+        await loadStats(session.user.id,period);
+      }
+    } catch (error) {
+      setMessage(error.message || t.error);
+    } finally {
+      setBusy(false);
     }
-
-    setBusy(false);
   }
 
   async function search() {
@@ -285,9 +294,9 @@ export default function App() {
     } catch {
       setMessage('Не удалось выполнить поиск. Попробуй позже.');
       setResults([]);
+    } finally {
+      setBusy(false);
     }
-
-    setBusy(false);
   }
 
   function selectFood(food) {
@@ -306,18 +315,26 @@ export default function App() {
   }
 
   async function handleBarcode(barcode) {
+    if (scanBusy) return;
+
     setScanBusy(true);
     setScannerMessage(t.scanLoading);
 
     try {
       const food = await findBarcode(barcode);
-      if (!food.name) throw new Error('Product name unavailable');
-      selectFood(food);
-    } catch {
-      setScannerMessage(t.scanError+' ('+barcode+')');
-    }
 
-    setScanBusy(false);
+      if (!food.name) {
+        throw new Error('Product name unavailable');
+      }
+
+      selectFood(food);
+      setScannerMessage('');
+    } catch (error) {
+      console.error('Barcode lookup error:',error);
+      setScannerMessage(t.scanError+' ('+barcode+')');
+    } finally {
+      setScanBusy(false);
+    }
   }
 
   useEffect(()=>{
@@ -326,13 +343,14 @@ export default function App() {
     let cancelled = false;
     let controls = null;
     let handled = false;
+    let video = null;
 
-    const reader = new BrowserMultiFormatReader();
     const container = document.getElementById('jurafit-reader');
-
     if (!container) return;
 
-    const video = document.createElement('video');
+    const reader = new BrowserMultiFormatReader();
+
+    video = document.createElement('video');
     video.setAttribute('playsinline','true');
     video.setAttribute('autoplay','true');
     video.muted = true;
@@ -346,12 +364,10 @@ export default function App() {
 
     async function startScanner() {
       try {
-        controls = await reader.decodeFromConstraints(
+        const resultControls = await reader.decodeFromConstraints(
           {
             audio:false,
-            video:{
-              facingMode:{ideal:'environment'}
-            }
+            video:{facingMode:{ideal:'environment'}}
           },
           video,
           (result)=>{
@@ -360,17 +376,33 @@ export default function App() {
             handled = true;
             const barcode = result.getText();
 
-            if (controls) controls.stop();
+            if (controls) {
+              controls.stop();
+              controls = null;
+            }
+
+            if (video?.srcObject) {
+              video.srcObject.getTracks().forEach(track=>track.stop());
+              video.srcObject = null;
+            }
 
             setScannerOpen(false);
             handleBarcode(barcode);
           }
         );
 
-        if (cancelled && controls) controls.stop();
+        controls = resultControls;
+
+        if (cancelled && controls) {
+          controls.stop();
+          controls = null;
+        }
       } catch (error) {
-        console.error('ZXing scanner error:',error);
-        if (!cancelled) setScannerMessage(t.cameraError);
+        console.error('Scanner error:',error);
+
+        if (!cancelled) {
+          setScannerMessage(t.cameraError);
+        }
       }
     }
 
@@ -378,14 +410,18 @@ export default function App() {
 
     return ()=>{
       cancelled = true;
-      if (controls) controls.stop();
-      reader.reset();
 
-      if (video.srcObject) {
-        video.srcObject.getTracks().forEach(track=>track.stop());
+      if (controls) {
+        controls.stop();
+        controls = null;
       }
 
-      video.remove();
+      if (video?.srcObject) {
+        video.srcObject.getTracks().forEach(track=>track.stop());
+        video.srcObject = null;
+      }
+
+      if (video) video.remove();
     };
   },[scannerOpen]);
 
@@ -453,6 +489,7 @@ export default function App() {
 
   const maxKcal = Math.max(1,...stats.list.map(x=>x.kcal));
   const maxMacro = Math.max(1,...stats.list.flatMap(x=>[x.protein,x.carbs,x.fat]));
+
   const shortDate = value=>{
     const d = new Date(value+'T12:00:00');
     return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;
