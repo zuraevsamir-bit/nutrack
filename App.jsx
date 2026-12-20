@@ -1,5 +1,6 @@
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Html5Qrcode } from 'html5-qrcode';
 import { supabase, supabaseConfigured } from './supabase';
 
 const today = () => {
@@ -42,7 +43,15 @@ const translations = {
     foodDays:'Динамика питания',macroChart:'Питательные вещества',
     noStats:'За этот период записей пока нет',
     entriesCount:'Всего записей',period:'Период',
-    kcalChart:'Калории по дням'
+    kcalChart:'Калории по дням',
+    scanner:'Сканер штрихкода',
+    startScan:'Включить камеру',
+    stopScan:'Остановить камеру',
+    scanHint:'Наведи камеру на штрихкод продукта',
+    scanLoading:'Ищем продукт...',
+    scanError:'Не удалось найти продукт по штрихкоду.',
+    cameraError:'Не удалось запустить камеру. Проверь разрешение браузера.',
+    scanSuccess:'Продукт найден! Проверь данные перед сохранением.'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',today:'Today',
@@ -67,7 +76,15 @@ const translations = {
     foodDays:'Nutrition activity',macroChart:'Nutrients',
     noStats:'No entries during this period',
     entriesCount:'Total entries',period:'Period',
-    kcalChart:'Calories by day'
+    kcalChart:'Calories by day',
+    scanner:'Barcode scanner',
+    startScan:'Start camera',
+    stopScan:'Stop camera',
+    scanHint:'Point your camera at the product barcode',
+    scanLoading:'Searching for product...',
+    scanError:'Could not find this barcode.',
+    cameraError:'Could not start camera. Check browser permissions.',
+    scanSuccess:'Product found! Check the details before saving.'
   }
 };
 
@@ -95,6 +112,34 @@ async function findFoods(query) {
     }));
 }
 
+async function findBarcode(barcode) {
+  const response = await fetch(
+    `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`
+  );
+
+  if(!response.ok) throw new Error('Product lookup failed');
+
+  const data = await response.json();
+
+  if(data.status !== 1 || !data.product) {
+    throw new Error('Product not found');
+  }
+
+  const p = data.product;
+  const n = p.nutriments || {};
+
+  return {
+    name:p.product_name_ru || p.product_name || p.product_name_en || '',
+    brand:p.brands || '',
+    kcal:n['energy-kcal_100g'] ?? (
+      n.energy_100g != null ? Number(n.energy_100g)/4.184 : null
+    ),
+    protein:n.proteins_100g ?? null,
+    carbs:n.carbohydrates_100g ?? null,
+    fat:n.fat_100g ?? null
+  };
+}
+
 export default function App() {
   const [lang,setLang] = useState('ru');
   const t = translations[lang];
@@ -113,6 +158,11 @@ export default function App() {
   const [message,setMessage] = useState('');
   const [period,setPeriod] = useState(7);
   const [statsEntries,setStatsEntries] = useState([]);
+
+  const [scannerOpen,setScannerOpen] = useState(false);
+  const [scannerMessage,setScannerMessage] = useState('');
+  const [scanBusy,setScanBusy] = useState(false);
+  const scannerRef = useRef(null);
 
   useEffect(()=>{
     if(!supabase) return;
@@ -248,14 +298,88 @@ export default function App() {
     setForm({
       food_name:food.name,
       amount_g:'100',
-      energy_kcal:food.kcal==null?'':String(food.kcal),
+      energy_kcal:food.kcal==null?'':String(Math.round(Number(food.kcal)*10)/10),
       protein_g:food.protein==null?'':String(food.protein),
       carbs_g:food.carbs==null?'':String(food.carbs),
       fat_g:food.fat==null?'':String(food.fat)
     });
     setTab('diary');
-    setMessage('Проверь данные продукта перед сохранением.');
+    setMessage(t.scanSuccess);
   }
+
+  async function handleBarcode(barcode) {
+    setScanBusy(true);
+    setScannerMessage(t.scanLoading);
+
+    try {
+      const food=await findBarcode(barcode);
+
+      if(!food.name) throw new Error('Product name unavailable');
+
+      selectFood(food);
+      setScannerMessage(t.scanSuccess);
+    } catch {
+      setScannerMessage(t.scanError+' ('+barcode+')');
+    }
+
+    setScanBusy(false);
+  }
+
+  useEffect(()=>{
+    if(!scannerOpen) return;
+
+    let cancelled=false;
+    let started=false;
+
+    const scanner=new Html5Qrcode('jurafit-reader');
+    scannerRef.current=scanner;
+
+    async function startScanner() {
+      try {
+        await scanner.start(
+          { facingMode:'environment' },
+          {
+            fps:10,
+            qrbox:{width:250,height:150},
+            aspectRatio:1.5
+          },
+          (decodedText)=>{
+            if(cancelled) return;
+
+            cancelled=true;
+            setScannerOpen(false);
+            handleBarcode(decodedText);
+          },
+          ()=>{}
+        );
+
+        started=true;
+
+        if(cancelled) {
+          await scanner.stop();
+          scanner.clear();
+        }
+      } catch(error) {
+        if(!cancelled) {
+          setScannerMessage(t.cameraError);
+        }
+      }
+    }
+
+    startScanner();
+
+    return ()=>{
+      cancelled=true;
+
+      if(started && scanner.isScanning) {
+        scanner.stop()
+          .then(()=>scanner.clear())
+          .catch(()=>{});
+      }
+
+      scannerRef.current=null;
+    };
+  },[scannerOpen]);
 
   async function deleteFood(id) {
     const {error}=await supabase.from('food_entries')
@@ -286,7 +410,9 @@ export default function App() {
     }
 
     statsEntries.forEach(item=>{
-      const day=new Date(item.consumed_at).toLocaleDateString('en-CA');
+      const d=new Date(item.consumed_at);
+      const day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
       if(!map[day]) return;
 
       map[day].kcal+=Number(item.energy_kcal||0);
@@ -445,6 +571,45 @@ export default function App() {
 
       {tab==='search' && <section className="panel">
         <h2>{t.search}</h2>
+
+        <section className="scanner-panel">
+          <h3>{t.scanner}</h3>
+          <p className="muted">{t.scanHint}</p>
+
+          {!scannerOpen ? (
+            <button
+              disabled={scanBusy}
+              onClick={()=>{
+                setScannerMessage('');
+                setScannerOpen(true);
+              }}>
+              {t.startScan}
+            </button>
+          ) : (
+            <button className="secondary"
+              onClick={()=>setScannerOpen(false)}>
+              {t.stopScan}
+            </button>
+          )}
+
+          {scannerOpen && (
+            <div
+              id="jurafit-reader"
+              style={{
+                width:'100%',
+                maxWidth:'420px',
+                margin:'16px auto',
+                overflow:'hidden',
+                borderRadius:'14px'
+              }}
+            />
+          )}
+
+          {scannerMessage && (
+            <p className="message">{scannerMessage}</p>
+          )}
+        </section>
+
         <div className="search-row">
           <input placeholder={t.searchPlaceholder}
             value={query} onChange={e=>setQuery(e.target.value)}
