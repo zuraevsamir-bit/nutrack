@@ -70,7 +70,9 @@ const translations = {
     waterHistory:'История воды',
     waterEmpty:'Пока нет записей о воде',
     waterAdded:'Вода добавлена',
-    waterError:'Не удалось сохранить воду'
+    waterError:'Не удалось сохранить воду',
+    waterWeek:'Вода за последние 7 дней',
+    waterNoWeek:'За последние 7 дней записей о воде нет'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
@@ -118,7 +120,9 @@ const translations = {
     waterHistory:'Water history',
     waterEmpty:'No water entries yet',
     waterAdded:'Water added',
-    waterError:'Could not save water'
+    waterError:'Could not save water',
+    waterWeek:'Water over the last 7 days',
+    waterNoWeek:'No water entries in the last 7 days'
   }
 };
 
@@ -198,10 +202,11 @@ export default function App() {
   const [scanBusy,setScanBusy] = useState(false);
   const [barcodeDraft,setBarcodeDraft] = useState(null);
 
-  // Water tracker state
   const [waterEntries,setWaterEntries] = useState([]);
   const [waterAmount,setWaterAmount] = useState('250');
   const [waterBusy,setWaterBusy] = useState(false);
+  const [waterWeek,setWaterWeek] = useState([]);
+  const [waterWeekBusy,setWaterWeekBusy] = useState(false);
 
   useEffect(()=>{
     if (!supabase) return;
@@ -251,6 +256,33 @@ export default function App() {
     }
   }
 
+  async function loadWaterWeek(userId) {
+    setWaterWeekBusy(true);
+
+    const endDate = today();
+    const startDate = moveDate(endDate,-6);
+
+    const start = new Date(startDate+'T00:00:00').toISOString();
+    const end = new Date(moveDate(endDate,1)+'T00:00:00').toISOString();
+
+    const {data,error} = await supabase
+      .from('water_entries')
+      .select('*')
+      .eq('user_id',userId)
+      .gte('consumed_at',start)
+      .lt('consumed_at',end)
+      .order('consumed_at',{ascending:true});
+
+    if (error) {
+      setMessage(error.message);
+      setWaterWeek([]);
+    } else {
+      setWaterWeek(data || []);
+    }
+
+    setWaterWeekBusy(false);
+  }
+
   async function loadStats(userId,days) {
     setStatsBusy(true);
     const endDate = today();
@@ -276,9 +308,11 @@ export default function App() {
     if (session?.user?.id) {
       loadEntries(session.user.id,date);
       loadWater(session.user.id,date);
+      loadWaterWeek(session.user.id);
     } else {
       setEntries([]);
       setWaterEntries([]);
+      setWaterWeek([]);
     }
   },[session?.user?.id,date]);
 
@@ -371,6 +405,7 @@ export default function App() {
     } else {
       setMessage('✓ '+t.waterAdded);
       await loadWater(session.user.id,date);
+      await loadWaterWeek(session.user.id);
     }
 
     setWaterBusy(false);
@@ -383,7 +418,10 @@ export default function App() {
       .eq('id',id);
 
     if (error) setMessage(error.message);
-    else await loadWater(session.user.id,date);
+    else {
+      await loadWater(session.user.id,date);
+      await loadWaterWeek(session.user.id);
+    }
   }
 
   async function search() {
@@ -582,6 +620,28 @@ export default function App() {
     [waterEntries]
   );
 
+  const waterWeekStats = useMemo(()=>{
+    const map = {};
+
+    for (let i=6;i>=0;i--) {
+      const day = moveDate(today(),-i);
+      map[day] = {date:day,total:0};
+    }
+
+    waterWeek.forEach(item=>{
+      const d = new Date(item.consumed_at);
+      const day = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+      if (map[day]) {
+        map[day].total += Number(item.amount_ml || 0);
+      }
+    });
+
+    return Object.values(map);
+  },[waterWeek]);
+
+  const maxWater = Math.max(1,...waterWeekStats.map(x=>x.total));
+
   const stats = useMemo(()=>{
     const map = {};
 
@@ -630,6 +690,11 @@ export default function App() {
   const shortDate = value=>{
     const d = new Date(value+'T12:00:00');
     return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;
+  };
+
+  const shortDay = value=>{
+    const d = new Date(value+'T12:00:00');
+    return d.toLocaleDateString(lang==='ru'?'ru-RU':'en-US',{weekday:'short'});
   };
 
   if (!supabaseConfigured) {
@@ -791,6 +856,42 @@ export default function App() {
           >
             {waterBusy?t.loading:t.waterAdd}
           </button>
+        </section>
+
+        <section className="panel">
+          <h2>{t.waterWeek}</h2>
+
+          {waterWeekBusy ? <p className="muted">{t.loading}</p> :
+            waterWeek.every(day=>Number(day.amount_ml || 0)===0) && waterWeek.length===0 ?
+              <p className="muted">{t.waterNoWeek}</p> :
+              waterWeekStats.every(day=>day.total===0) ?
+                <p className="muted">{t.waterNoWeek}</p> :
+                <div className="jf-chart">
+                  {waterWeekStats.map(day=><div className="jf-bar-column" key={day.date}>
+                    <span className="jf-bar-value">{day.total ? day.total : ''}</span>
+                    <div className="jf-bar-track">
+                      <div
+                        className="jf-bar"
+                        style={{
+                          height:`${day.total ? Math.max(3,day.total/maxWater*100) : 0}%`,
+                          background:'#a3f36b'
+                        }}
+                      />
+                    </div>
+                    <small>{shortDay(day.date)}</small>
+                    <small>{shortDate(day.date)}</small>
+                  </div>)}
+                </div>
+          }
+
+          <div style={{marginTop:'14px'}}>
+            {waterWeekStats.map(day=>
+              <div className="entry" key={day.date}>
+                <div><b>{shortDay(day.date)} · {shortDate(day.date)}</b></div>
+                <strong>{day.total.toLocaleString()} мл</strong>
+              </div>
+            )}
+          </div>
         </section>
 
         <section className="panel">
