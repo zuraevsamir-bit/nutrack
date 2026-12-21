@@ -1,6 +1,6 @@
-
 import { useEffect, useMemo, useState } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
+import { pipeline } from '@huggingface/transformers';
 import { supabase, supabaseConfigured } from './supabase';
 
 const today = () => {
@@ -25,6 +25,27 @@ const initialForm = {
 };
 
 const mealTypes = ['breakfast','lunch','dinner','snack'];
+
+let foodClassifierPromise = null;
+
+async function recognizeFoodPhoto(file) {
+  if (!foodClassifierPromise) {
+    foodClassifierPromise = pipeline(
+      'image-classification',
+      'onnx-community/swin-finetuned-food101-ONNX',
+      { dtype:'q4' }
+    );
+  }
+
+  const classifier = await foodClassifierPromise;
+  const imageUrl = URL.createObjectURL(file);
+
+  try {
+    return await classifier(imageUrl,{top_k:5});
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
 
 const translations = {
   ru:{
@@ -91,7 +112,16 @@ const translations = {
     snack:'Перекус',
     editTitle:'Редактировать продукт',
     saved:'Изменения сохранены',
-    deleteConfirm:'Удалить эту запись?'
+    deleteConfirm:'Удалить эту запись?',
+    photoTitle:'Распознавание еды по фото',
+    photoHint:'Загрузи фото блюда. Модель попробует определить его название.',
+    photoChoose:'Выбрать фото',
+    photoRecognize:'Распознать еду',
+    photoLoading:'Загружаем модель и анализируем фото...',
+    photoResults:'Возможные варианты',
+    photoNote:'Распознавание может ошибаться. Калории и состав по фото не определяются — проверь и заполни их самостоятельно.',
+    photoError:'Не удалось распознать фото. Попробуй другое изображение.',
+    photoSelected:'Название перенесено в дневник.'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
@@ -157,7 +187,16 @@ const translations = {
     snack:'Snack',
     editTitle:'Edit food',
     saved:'Changes saved',
-    deleteConfirm:'Delete this entry?'
+    deleteConfirm:'Delete this entry?',
+    photoTitle:'Food photo recognition',
+    photoHint:'Upload a meal photo. The model will try to identify it.',
+    photoChoose:'Choose photo',
+    photoRecognize:'Recognize food',
+    photoLoading:'Loading model and analyzing photo...',
+    photoResults:'Possible matches',
+    photoNote:'Recognition can be wrong. Calories and nutrients cannot be determined from a photo — check and enter them yourself.',
+    photoError:'Could not recognize this photo. Try another image.',
+    photoSelected:'Food name added to the diary form.'
   }
 };
 
@@ -212,9 +251,7 @@ async function findBarcode(barcode) {
     carbs:n.carbohydrates_100g ?? null,
     fat:n.fat_100g ?? null
   };
-}
-
-export default function App() {
+} export default function App() {
   const [lang,setLang] = useState('ru');
   const t = translations[lang];
 
@@ -250,6 +287,12 @@ export default function App() {
   const [favorites,setFavorites] = useState([]);
   const [favoritesBusy,setFavoritesBusy] = useState(false);
 
+  const [photoFile,setPhotoFile] = useState(null);
+  const [photoPreview,setPhotoPreview] = useState('');
+  const [photoResults,setPhotoResults] = useState([]);
+  const [photoBusy,setPhotoBusy] = useState(false);
+  const [photoMessage,setPhotoMessage] = useState('');
+
   useEffect(()=>{
     if (!supabase) return;
 
@@ -261,6 +304,75 @@ export default function App() {
 
     return ()=>listener.subscription.unsubscribe();
   },[]);
+
+  useEffect(()=>{
+    return ()=>{
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  },[photoPreview]);
+
+  function handlePhotoChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setPhotoMessage(lang==='ru'?'Выбери изображение.':'Please choose an image.');
+      return;
+    }
+
+    if (file.size > 8*1024*1024) {
+      setPhotoMessage(lang==='ru'
+        ? 'Размер фото не должен превышать 8 МБ.'
+        : 'Image must be smaller than 8 MB.'
+      );
+      e.target.value = '';
+      return;
+    }
+
+    setPhotoFile(file);
+    setPhotoResults([]);
+    setPhotoMessage('');
+    setPhotoPreview(URL.createObjectURL(file));
+  }
+
+  async function handlePhotoRecognition() {
+    if (!photoFile || photoBusy) return;
+
+    setPhotoBusy(true);
+    setPhotoMessage(t.photoLoading);
+    setPhotoResults([]);
+
+    try {
+      const predictions = await recognizeFoodPhoto(photoFile);
+      setPhotoResults(predictions || []);
+      setPhotoMessage('');
+      if (!predictions?.length) setPhotoMessage(t.photoError);
+    } catch (error) {
+      console.error('Photo recognition error:',error);
+      setPhotoMessage(t.photoError);
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  function selectPhotoFood(result) {
+    const name = String(result.label || '')
+      .replace(/_/g,' ')
+      .replace(/\s+/g,' ')
+      .trim();
+
+    if (!name) return;
+
+    setForm(current=>({
+      ...initialForm,
+      food_name:name,
+      amount_g:'100',
+      meal_type:current.meal_type || 'snack'
+    }));
+
+    setPhotoMessage(t.photoSelected);
+    setTab('diary');
+  }
 
   async function loadEntries(userId,selectedDate=date) {
     const start = new Date(selectedDate+'T00:00:00').toISOString();
@@ -592,9 +704,7 @@ export default function App() {
     }
 
     setEditBusy(false);
-  }
-
-  async function addWater(amount) {
+  }  async function addWater(amount) {
     const ml = Number(amount);
 
     if (!session?.user || !Number.isFinite(ml) || ml<=0 || ml>5000) {
@@ -631,7 +741,8 @@ export default function App() {
     const {error} = await supabase
       .from('water_entries')
       .delete()
-      .eq('id',id);
+      .eq('id',id)
+      .eq('user_id',session.user.id);
 
     if (error) setMessage(error.message);
     else {
@@ -937,9 +1048,7 @@ export default function App() {
         <p>Проверь настройки подключения.</p>
       </section>
     </main>;
-  }
-
-  return <main className="shell jf">
+  }  return <main className="shell jf">
     <header className="jf-header">
       <div className="brand">
         <div className="logo">J</div>
@@ -1066,31 +1175,9 @@ export default function App() {
                       </small>
                     </div>
                     <div style={{display:'flex',gap:'7px',flexWrap:'wrap'}}>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={()=>addFavorite(item)}
-                        disabled={busy || editBusy}
-                        title={t.addFavorite}
-                      >
-                        ⭐
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={()=>openEdit(item)}
-                        disabled={busy || editBusy}
-                      >
-                        {t.edit}
-                      </button>
-                      <button
-                        type="button"
-                        className="delete"
-                        onClick={()=>deleteFood(item.id)}
-                        disabled={busy || editBusy}
-                      >
-                        {t.delete}
-                      </button>
+                      <button type="button" className="secondary" onClick={()=>addFavorite(item)} disabled={busy || editBusy} title={t.addFavorite}>⭐</button>
+                      <button type="button" className="secondary" onClick={()=>openEdit(item)} disabled={busy || editBusy}>{t.edit}</button>
+                      <button type="button" className="delete" onClick={()=>deleteFood(item.id)} disabled={busy || editBusy}>{t.delete}</button>
                     </div>
                   </div>)
                 }
@@ -1124,18 +1211,10 @@ export default function App() {
               </p>
             </div>
             <div style={{display:'flex',gap:'7px',flexWrap:'wrap'}}>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={()=>addFavoriteToDiary(item)}
-              >
+              <button type="button" disabled={busy} onClick={()=>addFavoriteToDiary(item)}>
                 {busy?t.loading:t.addToDiary}
               </button>
-              <button
-                type="button"
-                className="delete"
-                onClick={()=>removeFavorite(item.id)}
-              >
+              <button type="button" className="delete" onClick={()=>removeFavorite(item.id)}>
                 {t.removeFavorite}
               </button>
             </div>
@@ -1176,20 +1255,9 @@ export default function App() {
 
           <label style={{display:'block',marginTop:'18px'}}>
             {t.waterCustom}
-            <input
-              type="number"
-              min="1"
-              max="5000"
-              step="1"
-              value={waterAmount}
-              onChange={e=>setWaterAmount(e.target.value)}
-            />
+            <input type="number" min="1" max="5000" step="1" value={waterAmount} onChange={e=>setWaterAmount(e.target.value)} />
           </label>
-          <button
-            type="button"
-            disabled={waterBusy || !waterAmount || Number(waterAmount)<=0 || Number(waterAmount)>5000}
-            onClick={()=>addWater(waterAmount)}
-          >
+          <button type="button" disabled={waterBusy || !waterAmount || Number(waterAmount)<=0 || Number(waterAmount)>5000} onClick={()=>addWater(waterAmount)}>
             {waterBusy?t.loading:t.waterAdd}
           </button>
         </section>
@@ -1204,13 +1272,7 @@ export default function App() {
                 {waterWeekStats.map(day=><div className="jf-bar-column" key={day.date}>
                   <span className="jf-bar-value">{day.total ? day.total : ''}</span>
                   <div className="jf-bar-track">
-                    <div
-                      className="jf-bar"
-                      style={{
-                        height:`${day.total ? Math.max(3,day.total/maxWater*100) : 0}%`,
-                        background:'#a3f36b'
-                      }}
-                    />
+                    <div className="jf-bar" style={{height:`${day.total ? Math.max(3,day.total/maxWater*100) : 0}%`,background:'#a3f36b'}} />
                   </div>
                   <small>{shortDay(day.date)}</small>
                   <small>{shortDate(day.date)}</small>
@@ -1242,10 +1304,64 @@ export default function App() {
         </section>
       </>}
 
-      {tab==='search' && <section className="panel">
-        <h2>{t.search}</h2>
+      {tab==='search' && <>
+        <section className="panel">
+          <h2>{t.photoTitle}</h2>
+          <p className="muted">{t.photoHint}</p>
 
-        <section className="scanner-panel">
+          <label style={{display:'block',marginBottom:'12px'}}>
+            {t.photoChoose}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handlePhotoChange}
+            />
+          </label>
+
+          {photoPreview && <img
+            src={photoPreview}
+            alt="Food preview"
+            style={{
+              display:'block',
+              width:'100%',
+              maxWidth:'420px',
+              maxHeight:'300px',
+              objectFit:'contain',
+              borderRadius:'14px',
+              margin:'12px auto'
+            }}
+          />}
+
+          <button
+            type="button"
+            disabled={!photoFile || photoBusy}
+            onClick={handlePhotoRecognition}
+          >
+            {photoBusy?t.photoLoading:t.photoRecognize}
+          </button>
+
+          {photoMessage && <p className="message">{photoMessage}</p>}
+
+          {photoResults.length>0 && <>
+            <h3>{t.photoResults}</h3>
+            {photoResults.map((item,index)=><div className="entry" key={index}>
+              <div style={{minWidth:0,flex:1}}>
+                <b>{String(item.label).replace(/_/g,' ')}</b>
+                <p>{Math.round(item.score*100)}%</p>
+              </div>
+              <button type="button" onClick={()=>selectPhotoFood(item)}>
+                {t.addFound}
+              </button>
+            </div>)}
+          </>}
+
+          <p className="muted" style={{fontSize:'12px',marginTop:'12px'}}>
+            {t.photoNote}
+          </p>
+        </section>
+
+        <section className="panel scanner-panel">
           <h3>{t.scanner}</h3>
           <p className="muted">{t.scanHint}</p>
 
@@ -1272,53 +1388,43 @@ export default function App() {
             <p className="muted">{t.barcode}: {barcodeDraft.barcode}</p>
 
             <label>{t.food}
-              <input
-                value={barcodeDraft.food_name}
-                onChange={e=>setBarcodeDraft({...barcodeDraft,food_name:e.target.value})}
-                placeholder={t.food}
-              />
+              <input value={barcodeDraft.food_name} onChange={e=>setBarcodeDraft({...barcodeDraft,food_name:e.target.value})} placeholder={t.food} />
             </label>
 
             <div className="fields">
               {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
                 <label key={key}>
                   {[t.grams,t.kcal,t.protein,t.carbs,t.fat][i]}
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={barcodeDraft[key]}
-                    onChange={e=>setBarcodeDraft({...barcodeDraft,[key]:e.target.value})}
-                  />
+                  <input type="number" min="0" step="0.1" value={barcodeDraft[key]} onChange={e=>setBarcodeDraft({...barcodeDraft,[key]:e.target.value})} />
                 </label>
               )}
             </div>
 
-            <button type="button" onClick={useBarcodeDraft}>
-              {t.useProduct}
-            </button>
+            <button type="button" onClick={useBarcodeDraft}>{t.useProduct}</button>
           </div>}
         </section>
 
-        <div className="search-row">
-          <input placeholder={t.searchPlaceholder} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter' && search()} />
-          <button disabled={busy || !query.trim()} onClick={search}>{busy?t.loading:t.searchButton}</button>
-        </div>
+        <section className="panel">
+          <div className="search-row">
+            <input placeholder={t.searchPlaceholder} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter' && search()} />
+            <button disabled={busy || !query.trim()} onClick={search}>{busy?t.loading:t.searchButton}</button>
+          </div>
 
-        <p className="muted">Open Food Facts · Данные на 100 г. Проверяй информацию на упаковке.</p>
-        <h3>{t.results}</h3>
+          <p className="muted">Open Food Facts · Данные на 100 г. Проверяй информацию на упаковке.</p>
+          <h3>{t.results}</h3>
 
-        {results.length===0 ? <p className="muted">{t.emptySearch}</p> :
-          results.map((food,i)=><div className="entry" key={i}>
-            <div>
-              <b>{food.name}</b>
-              <p>{food.brand}</p>
-              <small>{food.kcal ?? '—'} kcal · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'}</small>
-            </div>
-            <button onClick={()=>selectFood(food)}>{t.addFound}</button>
-          </div>)
-        }
-      </section>}
+          {results.length===0 ? <p className="muted">{t.emptySearch}</p> :
+            results.map((food,i)=><div className="entry" key={i}>
+              <div>
+                <b>{food.name}</b>
+                <p>{food.brand}</p>
+                <small>{food.kcal ?? '—'} kcal · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'}</small>
+              </div>
+              <button onClick={()=>selectFood(food)}>{t.addFound}</button>
+            </div>)
+          }
+        </section>
+      </>}
 
       {tab==='statistics' && <section className="panel">
         <h2>{t.statistics}</h2>
@@ -1389,37 +1495,25 @@ export default function App() {
         overflowY:'auto'
       }}
     >
-      <section
-        className="panel"
-        style={{
-          width:'100%',
-          maxWidth:'520px',
-          maxHeight:'90vh',
-          overflowY:'auto',
-          margin:'auto',
-          border:'1px solid rgba(163,243,107,0.35)',
-          boxShadow:'0 20px 70px rgba(0,0,0,0.5)'
-        }}
-      >
+      <section className="panel" style={{
+        width:'100%',
+        maxWidth:'520px',
+        maxHeight:'90vh',
+        overflowY:'auto',
+        margin:'auto',
+        border:'1px solid rgba(163,243,107,0.35)',
+        boxShadow:'0 20px 70px rgba(0,0,0,0.5)'
+      }}>
         <h2>{t.editTitle}</h2>
 
         <form onSubmit={saveEdit}>
           <label>{t.food}
-            <input
-              required
-              value={editForm.food_name}
-              onChange={e=>setEditForm({...editForm,food_name:e.target.value})}
-            />
+            <input required value={editForm.food_name} onChange={e=>setEditForm({...editForm,food_name:e.target.value})} />
           </label>
 
           <label>{t.meal}
-            <select
-              value={editForm.meal_type}
-              onChange={e=>setEditForm({...editForm,meal_type:e.target.value})}
-            >
-              {mealTypes.map(type=>
-                <option key={type} value={type}>{t[type]}</option>
-              )}
+            <select value={editForm.meal_type} onChange={e=>setEditForm({...editForm,meal_type:e.target.value})}>
+              {mealTypes.map(type=><option key={type} value={type}>{t[type]}</option>)}
             </select>
           </label>
 
@@ -1427,14 +1521,7 @@ export default function App() {
             {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
               <label key={key}>
                 {[t.grams,t.kcal,t.protein,t.carbs,t.fat][i]}
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  required={i===0}
-                  value={editForm[key]}
-                  onChange={e=>setEditForm({...editForm,[key]:e.target.value})}
-                />
+                <input type="number" min="0" step="0.1" required={i===0} value={editForm[key]} onChange={e=>setEditForm({...editForm,[key]:e.target.value})} />
               </label>
             )}
           </div>
@@ -1443,13 +1530,7 @@ export default function App() {
             <button type="submit" disabled={editBusy} style={{flex:1}}>
               {editBusy?t.loading:t.save}
             </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={editBusy}
-              onClick={()=>setEditingEntry(null)}
-              style={{flex:1}}
-            >
+            <button type="button" className="secondary" disabled={editBusy} onClick={()=>setEditingEntry(null)} style={{flex:1}}>
               {t.cancel}
             </button>
           </div>
