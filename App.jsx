@@ -360,6 +360,10 @@ async function findBarcode(barcode) {
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
   const [entries,setEntries] = useState([]);
+  const [historyEntries,setHistoryEntries] = useState([]);
+  const [historyQuery,setHistoryQuery] = useState('');
+  const [historyBusy,setHistoryBusy] = useState(false);
+  const [historyOpen,setHistoryOpen] = useState(false);
   const [date,setDate] = useState(today);
   const [calendarMonth,setCalendarMonth] = useState(()=>today().slice(0,7));
   const [calendarFood,setCalendarFood] = useState([]);
@@ -604,6 +608,20 @@ async function findBarcode(barcode) {
 
     if (error) setMessage(error.message);
     else setEntries(data || []);
+  }
+
+  async function loadHistory(userId) {
+    if (!userId) return;
+    setHistoryBusy(true);
+    const {data,error} = await supabase
+      .from('food_entries')
+      .select('*')
+      .eq('user_id',userId)
+      .order('consumed_at',{ascending:false})
+      .limit(500);
+    if (error) setMessage(error.message);
+    else setHistoryEntries(data || []);
+    setHistoryBusy(false);
   }
 
   async function loadFavorites(userId) {
@@ -1436,6 +1454,50 @@ async function findBarcode(barcode) {
             <button className="ghost" onClick={()=>setDate(today())}>{t.today}</button>
             <button className="secondary" type="button" onClick={exportDiaryCSV}>↓ {lang==='ru'?'Экспорт CSV':'Export CSV'}</button>
           </div>
+        </section>
+
+        <section className="panel jf-history-panel">
+          <button type="button" className="jf-history-toggle" onClick={()=>{
+            const opening=!historyOpen;
+            setHistoryOpen(opening);
+            if (opening) loadHistory(session.user.id);
+          }}>
+            <span><b>{lang==='ru'?'История питания':'Food history'}</b><small>{lang==='ru'?'Все прошлые записи':'Your past entries'}</small></span>
+            <strong>{historyOpen?'−':'＋'}</strong>
+          </button>
+          {historyOpen && <>
+            <input
+              type="search"
+              value={historyQuery}
+              onChange={e=>setHistoryQuery(e.target.value)}
+              placeholder={lang==='ru'?'Поиск по названию блюда...':'Search food entries...'}
+              aria-label={lang==='ru'?'Поиск по истории':'Search history'}
+            />
+            {historyBusy ? <p className="muted">{t.loading}</p> : (() => {
+              const term=historyQuery.trim().toLocaleLowerCase();
+              const filtered=historyEntries.filter(item=>
+                !term || String(item.food_name || '').toLocaleLowerCase().includes(term)
+              );
+              return filtered.length ? <div className="jf-history-list">
+                {filtered.map(item=>{
+                  const itemDate=new Date(item.consumed_at);
+                  const dateLabel=itemDate.toLocaleDateString(lang==='ru'?'ru-RU':'en-US',{day:'numeric',month:'short',year:'numeric'});
+                  return <article className="jf-history-item" key={item.id}>
+                    <div className="jf-history-info">
+                      <b>{item.food_name}</b>
+                      <small>{dateLabel} · {t[item.meal_type] || t.snack} · {item.amount_g ?? 100} {lang==='ru'?'г':'g'}</small>
+                      <small>{Math.round(Number(item.energy_kcal || 0))} kcal · Б {Number(item.protein_g || 0).toFixed(1)} · У {Number(item.carbs_g || 0).toFixed(1)} · Ж {Number(item.fat_g || 0).toFixed(1)}</small>
+                    </div>
+                    <div className="jf-history-actions">
+                      <button type="button" className="secondary" onClick={()=>addFavoriteToDiary(item)} title={lang==='ru'?'Добавить в выбранный день':'Add to selected day'}>＋</button>
+                      <button type="button" className="secondary" onClick={()=>openEdit(item)}>{t.edit}</button>
+                    </div>
+                  </article>;
+                })}
+              </div> : <p className="muted">{lang==='ru'?'Записи не найдены':'No matching entries'}</p>;
+            })()}
+            <p className="muted jf-history-foot">{lang==='ru'?'Показаны последние 500 записей. Повторное добавление перенесёт блюдо в выбранную дату дневника.':'Showing the latest 500 entries. Re-adding copies the meal to the selected diary date.'}</p>
+          </>}
         </section>
 
         <section className="jf-quick-actions">
