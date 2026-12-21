@@ -110,6 +110,7 @@ const translations = {
     tagline:'ТВОЙ ДНЕВНИК ПИТАНИЯ',
     today:'Сегодня', diary:'Дневник', search:'Поиск продуктов',
     mealRoutine:'Регулярность питания', mealRoutineHint:'Отмечай приёмы пищи в течение дня — без оценок и ограничений.', mealDone:'Отмечено', mealProgress:'Приёмов пищи отмечено',
+    calendar:'Календарь', calendarHint:'Нажми на день, чтобы открыть дневник.', monthFood:'Записи о еде', monthWater:'Вода', monthMeals:'Приёмы пищи', noActivity:'Нет отметок',
     statistics:'Статистика', water:'Вода',
     favorites:'Избранное', favorite:'В избранное',
     addFavorite:'Добавить в избранное',
@@ -190,6 +191,7 @@ const translations = {
     tagline:'YOUR NUTRITION JOURNAL',
     today:'Today', diary:'Diary', search:'Food search',
     mealRoutine:'Meal routine', mealRoutineHint:'Tick meals as you have them — no scores or restrictions.', mealDone:'Done', mealProgress:'Meals checked',
+    calendar:'Calendar', calendarHint:'Tap a day to open its diary.', monthFood:'Food entries', monthWater:'Water', monthMeals:'Meals', noActivity:'No activity',
     statistics:'Statistics', water:'Water',
     favorites:'Favorites', favorite:'Favorite',
     addFavorite:'Add to favorites',
@@ -354,6 +356,10 @@ async function findBarcode(barcode) {
   const [password,setPassword] = useState('');
   const [entries,setEntries] = useState([]);
   const [date,setDate] = useState(today);
+  const [calendarMonth,setCalendarMonth] = useState(()=>today().slice(0,7));
+  const [calendarFood,setCalendarFood] = useState([]);
+  const [calendarWater,setCalendarWater] = useState([]);
+  const [calendarBusy,setCalendarBusy] = useState(false);
   const [mealRoutine,setMealRoutine] = useState(()=>{
     try { return JSON.parse(localStorage.getItem('jurafit-meal-routine') || '{}'); }
     catch { return {}; }
@@ -707,6 +713,24 @@ async function findBarcode(barcode) {
     }
 
     setWaterWeekBusy(false);
+  }
+
+  async function loadCalendar(userId,month) {
+    setCalendarBusy(true);
+    const [year,monthNumber] = month.split('-').map(Number);
+    const startDate = `${month}-01`;
+    const end = new Date(year,monthNumber,1);
+    const endDate = `${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,'0')}-01`;
+    const start = new Date(startDate+'T00:00:00').toISOString();
+    const finish = new Date(endDate+'T00:00:00').toISOString();
+    const [foodResult,waterResult] = await Promise.all([
+      supabase.from('food_entries').select('consumed_at').eq('user_id',userId).gte('consumed_at',start).lt('consumed_at',finish),
+      supabase.from('water_entries').select('consumed_at').eq('user_id',userId).gte('consumed_at',start).lt('consumed_at',finish)
+    ]);
+    if (foodResult.error || waterResult.error) setMessage(foodResult.error?.message || waterResult.error?.message || t.error);
+    setCalendarFood(foodResult.data || []);
+    setCalendarWater(waterResult.data || []);
+    setCalendarBusy(false);
   }
 
   async function loadStats(userId,days) {
@@ -1204,6 +1228,36 @@ async function findBarcode(barcode) {
   const maxKcal = Math.max(1,...stats.list.map(x=>x.kcal));
   const maxMacro = Math.max(1,...stats.list.flatMap(x=>[x.protein,x.carbs,x.fat]));
 
+  const calendarCells = useMemo(()=>{
+    const [year,monthNumber] = calendarMonth.split('-').map(Number);
+    const first = new Date(year,monthNumber-1,1);
+    const offset = (first.getDay()+6)%7;
+    const count = new Date(year,monthNumber,0).getDate();
+    const foodDays = new Set(calendarFood.map(item=>{
+      const d = new Date(item.consumed_at);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }));
+    const waterDays = new Set(calendarWater.map(item=>{
+      const d = new Date(item.consumed_at);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }));
+    return [...Array(offset).fill(null),...Array.from({length:count},(_,i)=>{
+      const day = String(i+1).padStart(2,'0');
+      const key = `${calendarMonth}-${day}`;
+      return {key,day,food:foodDays.has(key),water:waterDays.has(key),meals:Object.values(mealRoutine[key]||{}).some(Boolean),future:key>today()};
+    })];
+  },[calendarMonth,calendarFood,calendarWater,mealRoutine]);
+
+  useEffect(()=>{
+    if (tab==='calendar' && session?.user?.id) loadCalendar(session.user.id,calendarMonth);
+  },[tab,session?.user?.id,calendarMonth]);
+
+  const shiftCalendarMonth = amount=>{
+    const [year,monthNumber] = calendarMonth.split('-').map(Number);
+    const d = new Date(year,monthNumber-1+amount,1);
+    setCalendarMonth(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);
+  };
+
   const shortDate = value=>{
     const d = new Date(value+'T12:00:00');
     return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;
@@ -1271,8 +1325,34 @@ async function findBarcode(barcode) {
         <button className={tab==='search'?'active':''} onClick={()=>setTab('search')}>{t.search}</button>
         <button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')}>⭐ {t.favorites}</button>
         <button className={tab==='water'?'active':''} onClick={()=>setTab('water')}>{t.water}</button>
+        <button className={tab==='calendar'?'active':''} onClick={()=>setTab('calendar')}>{t.calendar}</button>
         <button className={tab==='statistics'?'active':''} onClick={()=>setTab('statistics')}>{t.statistics}</button>
       </nav>
+
+      {tab==='calendar' && <section className="panel">
+        <h2>{t.calendar}</h2>
+        <p className="muted">{t.calendarHint}</p>
+        <div className="date-controls" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px'}}>
+          <button className="secondary" onClick={()=>shiftCalendarMonth(-1)}>←</button>
+          <strong>{new Date(calendarMonth+'-01T12:00:00').toLocaleDateString(lang==='ru'?'ru-RU':'en-US',{month:'long',year:'numeric'})}</strong>
+          <button className="secondary" disabled={calendarMonth>=today().slice(0,7)} onClick={()=>shiftCalendarMonth(1)}>→</button>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:'6px',marginTop:'16px'}}>
+          {(lang==='ru'?['Пн','Вт','Ср','Чт','Пт','Сб','Вс']:['Mo','Tu','We','Th','Fr','Sa','Su']).map((name,i)=><div key={name} style={{textAlign:'center',fontSize:'12px',color:'var(--muted,#999)',padding:'6px 0'}}>{name}</div>)}
+          {calendarCells.map((cell,i)=>cell ? <button key={cell.key} type="button" disabled={cell.future} onClick={()=>{setDate(cell.key);setTab('diary');}} style={{minHeight:'54px',padding:'5px 2px',borderRadius:'10px',border:cell.key===date?'2px solid #a3f36b':'1px solid var(--border,#333)',background:cell.key===today()?'rgba(163,243,107,.12)':'rgba(255,255,255,.03)',color:'inherit',opacity:cell.future?.35:1}}>
+            <strong style={{display:'block',fontSize:'14px'}}>{cell.day}</strong>
+            <span style={{display:'flex',justifyContent:'center',gap:'3px',marginTop:'5px',minHeight:'6px'}}>
+              {cell.food && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'#a3f36b'}}/>}
+              {cell.water && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'#65baff'}}/>}
+              {cell.meals && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'#f4c66a'}}/>}
+            </span>
+          </button> : <span key={'blank-'+i}/>) }
+        </div>
+        <div style={{display:'flex',flexWrap:'wrap',gap:'14px',marginTop:'16px',fontSize:'12px',color:'var(--muted,#999)'}}>
+          <span>🟢 {t.monthFood}</span><span>🔵 {t.monthWater}</span><span>🟡 {t.monthMeals}</span>
+        </div>
+        {calendarBusy && <p className="muted">{t.loading}</p>}
+      </section>}
 
       {tab==='diary' && <>
         <section className="panel">
