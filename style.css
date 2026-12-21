@@ -929,3 +929,35 @@ button:focus-visible,.jf-nav button:focus-visible {
   .jf-diary-tools { display:grid;grid-template-columns:1fr 1fr; }
   .jf-diary-tools button { width:100%; }
 }
+
+
+/* Searchable food history */
+.jf-history-panel { padding:17px 19px; }
+.jf-history-toggle {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;padding:0;border:0;background:transparent;color:#f3f6f1;text-align:left;
+}
+.jf-history-toggle span { display:grid;gap:4px; }
+.jf-history-toggle b { font-size:15px;font-weight:850; }
+.jf-history-toggle small,.jf-history-foot { color:var(--jf-muted);font-size:11px; }
+.jf-history-toggle strong {
+  display:grid;place-items:center;width:34px;height:34px;border-radius:11px;
+  color:var(--jf-lime);background:#273322;font-size:22px;
+}
+.jf-history-panel > input { width:100%;margin:16px 0 8px; }
+.jf-history-list { display:grid; }
+.jf-history-item {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:13px 0;border-bottom:1px solid #29332b;
+}
+.jf-history-info { min-width:0;display:grid;gap:5px; }
+.jf-history-info b { overflow-wrap:anywhere;font-size:13px; }
+.jf-history-info small { color:var(--jf-muted);font-size:10px;line-height:1.4; }
+.jf-history-actions { display:flex;flex-shrink:0;gap:5px; }
+.jf-history-actions button { min-height:35px;padding:7px 9px;font-size:11px; }
+.jf-history-foot { margin:13px 0 0;line-height:1.5; }
+@media(max-width:520px) {
+  .jf-history-panel { padding:15px; }
+  .jf-history-item { align-items:flex-start; }
+  .jf-history-actions { flex-direction:column; }
+}
