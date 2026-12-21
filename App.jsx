@@ -353,6 +353,8 @@ async function findBarcode(barcode) {
   const [lang,setLang] = useState('ru');
   const [profileSync,setProfileSync] = useState('local');
   const [profileSyncReady,setProfileSyncReady] = useState(false);
+  const [nutritionGoals,setNutritionGoals] = useState({kcal:2000,protein:120,carbs:250,fat:70});
+  const [goalsDraft,setGoalsDraft] = useState({kcal:2000,protein:120,carbs:250,fat:70});
   const t = translations[lang];
   const [installPrompt,setInstallPrompt] = useState(null);
   const [installMessage,setInstallMessage] = useState('');
@@ -491,6 +493,9 @@ async function findBarcode(barcode) {
       const routine={...localRoutine,...(meta.mealRoutine || {})};
       const corrections={...localCorrections,...(meta.photoCorrections || {})};
       const nextLang=meta.lang==='en' || meta.lang==='ru' ? meta.lang : (localStorage.getItem('jurafit-lang-'+userId) || localStorage.getItem('jurafit-lang') || 'ru');
+      const nextGoals={kcal:2000,protein:120,carbs:250,fat:70,...(meta.nutritionGoals || {})};
+      setNutritionGoals(nextGoals);
+      setGoalsDraft(nextGoals);
       setMealRoutine(routine);
       setPhotoCorrections(corrections);
       setLang(nextLang==='en'?'en':'ru');
@@ -501,8 +506,9 @@ async function findBarcode(barcode) {
       localStorage.removeItem('jurafit-photo-corrections');
       if (JSON.stringify(meta.mealRoutine || {})!==JSON.stringify(routine) ||
           JSON.stringify(meta.photoCorrections || {})!==JSON.stringify(corrections) ||
-          meta.lang!==nextLang) {
-        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections}}});
+          meta.lang!==nextLang ||
+          JSON.stringify(meta.nutritionGoals || {})!==JSON.stringify(nextGoals)) {
+        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals}}});
         if (cancelled) return;
         if (saveError) {
           setProfileSync('error');
@@ -529,11 +535,11 @@ async function findBarcode(barcode) {
       const {data:{user}}=await supabase.auth.getUser();
       if (!user || user.id!==userId) return;
       const current=user.user_metadata?.jurafit_preferences || {};
-      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections}}});
+      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals}}});
       setProfileSync(error?'error':'synced');
     },500);
     return ()=>clearTimeout(timer);
-  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections]);
+  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals]);
 
   useEffect(()=>{
     const user=session?.user;
@@ -1810,6 +1816,39 @@ async function findBarcode(barcode) {
               <div className="jf-dash-track"><i style={{width:(Math.max(0,Math.min(100,(totals.protein+totals.carbs+totals.fat)?item.value/Math.max(totals.protein,totals.carbs,totals.fat,1)*100:0))+'%')}} /></div>
             </div>)}
           </div>
+        </section>
+
+        <section className="panel" style={{marginTop:'14px'}}>
+          <details>
+            <summary style={{cursor:'pointer',fontWeight:800}}>{lang==='ru'?'🎯 Мои цели питания':'🎯 My nutrition goals'}</summary>
+            <p className="muted">{lang==='ru'?'Настрой дневные ориентиры. Они сохраняются в аккаунте и синхронизируются между устройствами.':'Set daily targets. They are saved to your account and sync across devices.'}</p>
+            <div className="fields">
+              {[
+                ['kcal',lang==='ru'?'Калории, ккал':'Calories, kcal'],
+                ['protein',lang==='ru'?'Белки, г':'Protein, g'],
+                ['carbs',lang==='ru'?'Углеводы, г':'Carbs, g'],
+                ['fat',lang==='ru'?'Жиры, г':'Fat, g']
+              ].map(([key,label])=><label key={key}>{label}
+                <input type="number" min="1" max="10000" step="1" value={goalsDraft[key]} onChange={e=>setGoalsDraft(prev=>({...prev,[key]:e.target.value}))}/>
+              </label>)}
+            </div>
+            <button type="button" onClick={()=>{
+              const next={kcal:2000,protein:120,carbs:250,fat:70};
+              Object.keys(next).forEach(key=>{const n=Number(goalsDraft[key]);if(Number.isFinite(n)&&n>0)next[key]=Math.min(10000,Math.round(n));});
+              setNutritionGoals(next);setGoalsDraft(next);setMessage(lang==='ru'?'Цели питания сохранены':'Nutrition goals saved');
+            }}>{lang==='ru'?'Сохранить цели':'Save goals'}</button>
+            <div style={{marginTop:'14px',display:'grid',gap:'9px'}}>
+              {[
+                ['kcal',lang==='ru'?'Калории':'Calories',totals.kcal,'kcal'],
+                ['protein',lang==='ru'?'Белки':'Protein',totals.protein,'g'],
+                ['carbs',lang==='ru'?'Углеводы':'Carbs',totals.carbs,'g'],
+                ['fat',lang==='ru'?'Жиры':'Fat',totals.fat,'g']
+              ].map(([key,label,value,unit])=><div key={key}>
+                <div style={{display:'flex',justifyContent:'space-between',gap:'8px',fontSize:'13px',marginBottom:'5px'}}><b>{label}</b><span>{Math.round(value)} / {nutritionGoals[key]} {unit}</span></div>
+                <div style={{height:'7px',borderRadius:'99px',background:'rgba(255,255,255,.09)',overflow:'hidden'}}><div style={{height:'100%',width:Math.min(100,Math.max(0,value/Math.max(1,nutritionGoals[key])*100))+'%',background:'#a3f36b',borderRadius:'99px',transition:'width .25s'}}/></div>
+              </div>)}
+            </div>
+          </details>
         </section>
 
         <section className="panel jf-manual-panel">
