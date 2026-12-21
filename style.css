@@ -920,3 +920,12 @@ button:focus-visible,.jf-nav button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .jf-calorie-card,.jf-dash-macro,.jf-ring-value,.jf-bottom-nav button,.jf-fab-menu button { animation:none;transition:none; }
 }
+
+
+/* Diary export action */
+.jf-diary-tools { display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:10px; }
+.jf-diary-tools button { min-height:40px;padding:9px 13px;font-size:12px; }
+@media (max-width:520px) {
+  .jf-diary-tools { display:grid;grid-template-columns:1fr 1fr; }
+  .jf-diary-tools button { width:100%; }
+}
