@@ -362,6 +362,8 @@ async function findBarcode(barcode) {
   const [profileOpen,setProfileOpen] = useState(false);
   const [profileName,setProfileName] = useState('');
   const [profileNameDraft,setProfileNameDraft] = useState('');
+  const [profileAvatar,setProfileAvatar] = useState('');
+  const [profileAvatarDraft,setProfileAvatarDraft] = useState('');
   const [profileBusy,setProfileBusy] = useState(false);
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
@@ -541,19 +543,21 @@ async function findBarcode(barcode) {
     }
     const name=String(user.user_metadata?.display_name || user.user_metadata?.full_name || '').trim();
     setProfileName(name);
+    setProfileAvatar(String(user.user_metadata?.jurafit_avatar || ''));
   },[session?.user?.id,session?.user?.user_metadata?.display_name,session?.user?.user_metadata?.full_name]);
 
   async function saveProfileName() {
     const nextName=profileNameDraft.trim().slice(0,40);
     if (!session?.user || !nextName) return;
     setProfileBusy(true);
-    const {data,error}=await supabase.auth.updateUser({data:{display_name:nextName}});
+    const {data,error}=await supabase.auth.updateUser({data:{display_name:nextName,jurafit_avatar:profileAvatarDraft}});
     setProfileBusy(false);
     if (error) {
       setMessage(error.message);
       return;
     }
     setProfileName(data.user?.user_metadata?.display_name || nextName);
+    setProfileAvatar(String(data.user?.user_metadata?.jurafit_avatar || profileAvatarDraft));
     setProfileOpen(false);
     setMessage(lang==='ru'?'Имя профиля сохранено':'Profile name saved');
   }
@@ -1610,8 +1614,8 @@ async function findBarcode(barcode) {
           {lang.toUpperCase()}
         </button>
 
-        {session && <button className="ghost" type="button" onClick={()=>{setProfileNameDraft(profileName);setProfileOpen(true);}} style={{display:'inline-flex',alignItems:'center',gap:'7px'}}>
-          <span style={{width:'28px',height:'28px',borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontWeight:900,fontSize:'12px'}}>{(profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</span>
+        {session && <button className="ghost" type="button" onClick={()=>{setProfileNameDraft(profileName);setProfileAvatarDraft(profileAvatar);setProfileOpen(true);}} style={{display:'inline-flex',alignItems:'center',gap:'7px'}}>
+          <span style={{width:'28px',height:'28px',borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontWeight:900,fontSize:'12px'}}>{profileAvatar || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</span>
           <span>{lang==='ru'?'Профиль':'Profile'}</span>
         </button>}
         {session && <button className="ghost" onClick={()=>supabase.auth.signOut()}>
@@ -2214,10 +2218,16 @@ async function findBarcode(barcode) {
     >
       <section className="panel" style={{width:'100%',maxWidth:'440px',border:'1px solid rgba(163,243,107,.35)',boxShadow:'0 20px 70px rgba(0,0,0,.5)'}}>
         <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
-          <div style={{width:'58px',height:'58px',flexShrink:0,borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontSize:'24px',fontWeight:900}}>{(profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</div>
+          <div style={{width:'58px',height:'58px',flexShrink:0,borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontSize:'24px',fontWeight:900}}>{profileAvatarDraft || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</div>
           <div style={{minWidth:0}}>
             <h2 style={{margin:'0 0 4px'}}>{lang==='ru'?'Мой профиль':'My profile'}</h2>
             <p className="muted" style={{margin:0,overflowWrap:'anywhere'}}>{session.user.email}</p>
+          </div>
+        </div>
+        <div style={{marginBottom:'14px'}}>
+          <b style={{display:'block',marginBottom:'9px'}}>{lang==='ru'?'Выбери аватар':'Choose an avatar'}</b>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:'8px'}}>
+            {['🏋️','🥑','🍓','🥗','⚡','🐼','🦊','🐸','🌿','🔥','💧','⭐'].map(avatar=><button key={avatar} type="button" className={profileAvatarDraft===avatar?'active':'secondary'} onClick={()=>setProfileAvatarDraft(avatar)} aria-label={avatar} style={{padding:'9px 2px',fontSize:'22px',minWidth:0}}>{avatar}</button>)}
           </div>
         </div>
         <label>{lang==='ru'?'Имя пользователя':'Display name'}
