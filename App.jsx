@@ -359,6 +359,10 @@ async function findBarcode(barcode) {
   const [appInstalled,setAppInstalled] = useState(false);
 
   const [session,setSession] = useState(null);
+  const [profileOpen,setProfileOpen] = useState(false);
+  const [profileName,setProfileName] = useState('');
+  const [profileNameDraft,setProfileNameDraft] = useState('');
+  const [profileBusy,setProfileBusy] = useState(false);
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
   const [entries,setEntries] = useState([]);
@@ -528,6 +532,31 @@ async function findBarcode(barcode) {
     },500);
     return ()=>clearTimeout(timer);
   },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections]);
+
+  useEffect(()=>{
+    const user=session?.user;
+    if (!user) {
+      setProfileName('');
+      return;
+    }
+    const name=String(user.user_metadata?.display_name || user.user_metadata?.full_name || '').trim();
+    setProfileName(name);
+  },[session?.user?.id,session?.user?.user_metadata?.display_name,session?.user?.user_metadata?.full_name]);
+
+  async function saveProfileName() {
+    const nextName=profileNameDraft.trim().slice(0,40);
+    if (!session?.user || !nextName) return;
+    setProfileBusy(true);
+    const {data,error}=await supabase.auth.updateUser({data:{display_name:nextName}});
+    setProfileBusy(false);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    setProfileName(data.user?.user_metadata?.display_name || nextName);
+    setProfileOpen(false);
+    setMessage(lang==='ru'?'Имя профиля сохранено':'Profile name saved');
+  }
 
   useEffect(()=>{
     if (!supabase) return;
@@ -1581,6 +1610,10 @@ async function findBarcode(barcode) {
           {lang.toUpperCase()}
         </button>
 
+        {session && <button className="ghost" type="button" onClick={()=>{setProfileNameDraft(profileName);setProfileOpen(true);}} style={{display:'inline-flex',alignItems:'center',gap:'7px'}}>
+          <span style={{width:'28px',height:'28px',borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontWeight:900,fontSize:'12px'}}>{(profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</span>
+          <span>{lang==='ru'?'Профиль':'Profile'}</span>
+        </button>}
         {session && <button className="ghost" onClick={()=>supabase.auth.signOut()}>
           {t.logout}
         </button>}
@@ -2174,6 +2207,40 @@ async function findBarcode(barcode) {
         </>}
       </section>}
     </>}
+
+    {profileOpen && session && <div
+      onClick={e=>{if(e.target===e.currentTarget && !profileBusy) setProfileOpen(false);}}
+      style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(0,0,0,.78)',display:'flex',alignItems:'center',justifyContent:'center',padding:'16px'}}
+    >
+      <section className="panel" style={{width:'100%',maxWidth:'440px',border:'1px solid rgba(163,243,107,.35)',boxShadow:'0 20px 70px rgba(0,0,0,.5)'}}>
+        <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
+          <div style={{width:'58px',height:'58px',flexShrink:0,borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontSize:'24px',fontWeight:900}}>{(profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</div>
+          <div style={{minWidth:0}}>
+            <h2 style={{margin:'0 0 4px'}}>{lang==='ru'?'Мой профиль':'My profile'}</h2>
+            <p className="muted" style={{margin:0,overflowWrap:'anywhere'}}>{session.user.email}</p>
+          </div>
+        </div>
+        <label>{lang==='ru'?'Имя пользователя':'Display name'}
+          <input maxLength={40} value={profileNameDraft} onChange={e=>setProfileNameDraft(e.target.value)} placeholder={lang==='ru'?'Как к тебе обращаться':'How should we call you'} />
+        </label>
+        <div style={{padding:'13px',borderRadius:'12px',background:'rgba(255,255,255,.04)',marginTop:'14px'}}>
+          <b style={{display:'block',marginBottom:'7px'}}>{lang==='ru'?'Синхронизация аккаунта':'Account sync'}</b>
+          <div style={{display:'flex',justifyContent:'space-between',gap:'10px',fontSize:'13px'}}>
+            <span className="muted">{lang==='ru'?'Настройки профиля':'Profile preferences'}</span>
+            <strong style={{color:profileSync==='synced'?'#a3f36b':profileSync==='error'?'#ff8c8c':'inherit'}}>{profileSync==='synced'?(lang==='ru'?'Синхронизировано':'Synced'):profileSync==='syncing'?(lang==='ru'?'Синхронизация…':'Syncing…'):profileSync==='error'?(lang==='ru'?'Ошибка':'Error'):(lang==='ru'?'Ожидание':'Waiting')}</strong>
+          </div>
+          <div style={{display:'flex',justifyContent:'space-between',gap:'10px',fontSize:'13px',marginTop:'7px'}}>
+            <span className="muted">{lang==='ru'?'Шаблоны приёмов пищи':'Meal templates'}</span>
+            <strong style={{color:templatesSync==='synced'?'#a3f36b':templatesSync==='error'?'#ff8c8c':'inherit'}}>{templatesSync==='synced'?(lang==='ru'?'Синхронизировано':'Synced'):templatesSync==='syncing'?(lang==='ru'?'Синхронизация…':'Syncing…'):templatesSync==='error'?(lang==='ru'?'Ошибка':'Error'):(lang==='ru'?'Ожидание':'Waiting')}</strong>
+          </div>
+        </div>
+        <p className="muted" style={{fontSize:'12px'}}>{lang==='ru'?'Имя и настройки привязаны к аккаунту. Данные дневника, вода и избранное хранятся отдельно в облачной базе.':'Your name and preferences are linked to your account. Diary, water and favorites are stored separately in the cloud database.'}</p>
+        <div className="buttons" style={{display:'flex',gap:'10px'}}>
+          <button type="button" disabled={profileBusy || !profileNameDraft.trim()} onClick={saveProfileName} style={{flex:1}}>{profileBusy?(lang==='ru'?'Сохранение…':'Saving…'):(lang==='ru'?'Сохранить':'Save')}</button>
+          <button type="button" className="secondary" disabled={profileBusy} onClick={()=>setProfileOpen(false)} style={{flex:1}}>{t.cancel}</button>
+        </div>
+      </section>
+    </div>}
 
     {editingEntry && <div
       onClick={e=>{if(e.target===e.currentTarget && !editBusy) setEditingEntry(null);}}
