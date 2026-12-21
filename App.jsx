@@ -31,6 +31,14 @@ const translations = {
     tagline:'ТВОЙ ДНЕВНИК ПИТАНИЯ',
     today:'Сегодня', diary:'Дневник', search:'Поиск продуктов',
     statistics:'Статистика', water:'Вода',
+    favorites:'Избранное', favorite:'В избранное',
+    addFavorite:'Добавить в избранное',
+    removeFavorite:'Убрать',
+    favoriteEmpty:'Избранных продуктов пока нет',
+    addToDiary:'Добавить в дневник',
+    favoriteAdded:'Продукт добавлен в избранное',
+    favoriteRemoved:'Продукт удалён из избранного',
+    alreadyFavorite:'Этот продукт уже в избранном',
     add:'Добавить продукт', food:'Название продукта',
     grams:'Количество, г', kcal:'Калории',
     protein:'Белки', carbs:'Углеводы', fat:'Жиры',
@@ -89,6 +97,14 @@ const translations = {
     tagline:'YOUR NUTRITION JOURNAL',
     today:'Today', diary:'Diary', search:'Food search',
     statistics:'Statistics', water:'Water',
+    favorites:'Favorites', favorite:'Favorite',
+    addFavorite:'Add to favorites',
+    removeFavorite:'Remove',
+    favoriteEmpty:'No favorite foods yet',
+    addToDiary:'Add to diary',
+    favoriteAdded:'Food added to favorites',
+    favoriteRemoved:'Food removed from favorites',
+    alreadyFavorite:'This food is already in favorites',
     add:'Add food', food:'Food name',
     grams:'Amount, g', kcal:'Calories',
     protein:'Protein', carbs:'Carbs', fat:'Fat',
@@ -231,6 +247,9 @@ export default function App() {
   const [editForm,setEditForm] = useState(initialForm);
   const [editBusy,setEditBusy] = useState(false);
 
+  const [favorites,setFavorites] = useState([]);
+  const [favoritesBusy,setFavoritesBusy] = useState(false);
+
   useEffect(()=>{
     if (!supabase) return;
 
@@ -257,6 +276,106 @@ export default function App() {
 
     if (error) setMessage(error.message);
     else setEntries(data || []);
+  }
+
+  async function loadFavorites(userId) {
+    setFavoritesBusy(true);
+
+    const {data,error} = await supabase
+      .from('favorite_foods')
+      .select('*')
+      .eq('user_id',userId)
+      .order('created_at',{ascending:false});
+
+    if (error) {
+      setMessage(error.message);
+      setFavorites([]);
+    } else {
+      setFavorites(data || []);
+    }
+
+    setFavoritesBusy(false);
+  }
+
+  async function addFavorite(item) {
+    if (!session?.user) return;
+
+    const alreadyExists = favorites.some(
+      favorite=>favorite.food_name.trim().toLowerCase()===item.food_name.trim().toLowerCase()
+    );
+
+    if (alreadyExists) {
+      setMessage(t.alreadyFavorite);
+      return;
+    }
+
+    const {error} = await supabase
+      .from('favorite_foods')
+      .insert({
+        user_id:session.user.id,
+        food_name:item.food_name,
+        amount_g:item.amount_g ?? 100,
+        energy_kcal:item.energy_kcal,
+        protein_g:item.protein_g,
+        carbs_g:item.carbs_g,
+        fat_g:item.fat_g,
+        meal_type:item.meal_type || 'snack'
+      });
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setMessage('⭐ '+t.favoriteAdded);
+      await loadFavorites(session.user.id);
+    }
+  }
+
+  async function removeFavorite(id) {
+    if (!session?.user) return;
+
+    const {error} = await supabase
+      .from('favorite_foods')
+      .delete()
+      .eq('id',id)
+      .eq('user_id',session.user.id);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setFavorites(current=>current.filter(item=>item.id!==id));
+      setMessage(t.favoriteRemoved);
+    }
+  }
+
+  async function addFavoriteToDiary(item) {
+    if (!session?.user) return;
+
+    setBusy(true);
+    setMessage('');
+
+    const {error} = await supabase
+      .from('food_entries')
+      .insert({
+        user_id:session.user.id,
+        food_name:item.food_name,
+        amount_g:Number(item.amount_g ?? 100),
+        energy_kcal:item.energy_kcal,
+        protein_g:item.protein_g,
+        carbs_g:item.carbs_g,
+        fat_g:item.fat_g,
+        meal_type:item.meal_type || 'snack',
+        consumed_at:new Date(date+'T12:00:00').toISOString()
+      });
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setMessage('✓ '+t.addToDiary);
+      await loadEntries(session.user.id,date);
+      await loadStats(session.user.id,period);
+    }
+
+    setBusy(false);
   }
 
   async function loadWater(userId,selectedDate=date) {
@@ -332,10 +451,12 @@ export default function App() {
       loadEntries(session.user.id,date);
       loadWater(session.user.id,date);
       loadWaterWeek(session.user.id);
+      loadFavorites(session.user.id);
     } else {
       setEntries([]);
       setWaterEntries([]);
       setWaterWeek([]);
+      setFavorites([]);
     }
   },[session?.user?.id,date]);
 
@@ -865,6 +986,7 @@ export default function App() {
       <nav className="jf-nav">
         <button className={tab==='diary'?'active':''} onClick={()=>setTab('diary')}>{t.diary}</button>
         <button className={tab==='search'?'active':''} onClick={()=>setTab('search')}>{t.search}</button>
+        <button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')}>⭐ {t.favorites}</button>
         <button className={tab==='water'?'active':''} onClick={()=>setTab('water')}>{t.water}</button>
         <button className={tab==='statistics'?'active':''} onClick={()=>setTab('statistics')}>{t.statistics}</button>
       </nav>
@@ -947,6 +1069,15 @@ export default function App() {
                       <button
                         type="button"
                         className="secondary"
+                        onClick={()=>addFavorite(item)}
+                        disabled={busy || editBusy}
+                        title={t.addFavorite}
+                      >
+                        ⭐
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
                         onClick={()=>openEdit(item)}
                         disabled={busy || editBusy}
                       >
@@ -968,6 +1099,49 @@ export default function App() {
           }
         </section>
       </>}
+
+      {tab==='favorites' && <section className="panel">
+        <h2>⭐ {t.favorites}</h2>
+        <p className="muted">
+          {lang==='ru'
+            ? 'Сохраняй продукты, которые часто добавляешь в дневник.'
+            : 'Save foods you often add to your diary.'}
+        </p>
+
+        {favoritesBusy ? <p className="muted">{t.loading}</p> :
+          favorites.length===0 ? <p className="muted">{t.favoriteEmpty}</p> :
+          favorites.map(item=><div className="entry" key={item.id}>
+            <div style={{minWidth:0,flex:1}}>
+              <b>⭐ {item.food_name}</b>
+              <p>{item.amount_g} g · {item.energy_kcal ?? '—'} kcal</p>
+              <small>
+                Б: {item.protein_g ?? '—'} г ·
+                У: {item.carbs_g ?? '—'} г ·
+                Ж: {item.fat_g ?? '—'} г
+              </small>
+              <p className="muted" style={{fontSize:'12px'}}>
+                {t[item.meal_type] || t.snack}
+              </p>
+            </div>
+            <div style={{display:'flex',gap:'7px',flexWrap:'wrap'}}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={()=>addFavoriteToDiary(item)}
+              >
+                {busy?t.loading:t.addToDiary}
+              </button>
+              <button
+                type="button"
+                className="delete"
+                onClick={()=>removeFavorite(item.id)}
+              >
+                {t.removeFavorite}
+              </button>
+            </div>
+          </div>)
+        }
+      </section>}
 
       {tab==='water' && <>
         <section className="panel">
