@@ -108,7 +108,7 @@ async function recognizeFoodPhoto(file) {
 const translations = {
   ru:{
     tagline:'ТВОЙ ДНЕВНИК ПИТАНИЯ',
-    installApp:'Установить приложение', installIosHint:'Нажми «Поделиться» в Safari, затем «На экран Домой».', installManualHint:'Открой меню браузера и выбери «Установить приложение» или «Добавить на главный экран».',
+    installApp:'Установить приложение', installIosHint:'Чтобы установить JURAFIT на iPhone: открой сайт именно в Safari → нажми «Поделиться» → «На экран Домой» → «Добавить». Это ограничение iOS — сайт не может выполнить добавление автоматически.', installManualHint:'Открой меню браузера и выбери «Установить приложение» или «Добавить на главный экран».',
     today:'Сегодня', diary:'Дневник', search:'Поиск продуктов',
     mealRoutine:'Регулярность питания', mealRoutineHint:'Отмечай приёмы пищи в течение дня — без оценок и ограничений.', mealDone:'Отмечено', mealProgress:'Приёмов пищи отмечено',
     calendar:'Календарь', calendarHint:'Нажми на день, чтобы открыть дневник.', monthFood:'Записи о еде', monthWater:'Вода', monthMeals:'Приёмы пищи', noActivity:'Нет отметок',
@@ -190,7 +190,7 @@ const translations = {
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
-    installApp:'Install app', installIosHint:'Tap Share in Safari, then choose “Add to Home Screen”.', installManualHint:'Open your browser menu and choose “Install app” or “Add to Home Screen”.',
+    installApp:'Install app', installIosHint:'To install JURAFIT on iPhone: open this site in Safari → tap Share → Add to Home Screen → Add. iOS does not allow websites to add themselves automatically.', installManualHint:'Open your browser menu and choose “Install app” or “Add to Home Screen”.',
     today:'Today', diary:'Diary', search:'Food search',
     mealRoutine:'Meal routine', mealRoutineHint:'Tick meals as you have them — no scores or restrictions.', mealDone:'Done', mealProgress:'Meals checked',
     calendar:'Calendar', calendarHint:'Tap a day to open its diary.', monthFood:'Food entries', monthWater:'Water', monthMeals:'Meals', noActivity:'No activity',
@@ -1406,6 +1406,15 @@ async function findBarcode(barcode) {
           <button className="ghost" onClick={()=>setDate(today())}>{t.today}</button>
         </section>
 
+        <section className="jf-quick-actions">
+          <button type="button" className="jf-quick-primary" onClick={()=>setTab('search')}>
+            <span className="jf-quick-icon">＋</span>
+            <span><b>{lang==='ru'?'Добавить еду':'Add food'}</b><small>{lang==='ru'?'Поиск и фото':'Search and photo'}</small></span>
+          </button>
+          <button type="button" onClick={()=>setTab('search')}>📷 <span>{lang==='ru'?'Фото':'Photo'}</span></button>
+          <button type="button" onClick={()=>{setTab('search');setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);}}>▦ <span>{lang==='ru'?'Штрихкод':'Barcode'}</span></button>
+        </section>
+
         <section className="panel">
           <h2>{t.mealRoutine}</h2>
           <p className="muted">{t.mealRoutineHint}</p>
@@ -1425,9 +1434,10 @@ async function findBarcode(barcode) {
           <div><span>{t.fat}</span><strong>{totals.fat.toFixed(1)}</strong><small>g</small></div>
         </section>
 
-        <section className="panel">
-          <h2>{t.add}</h2>
-          <form onSubmit={saveFood}>
+        <section className="panel jf-manual-panel">
+          <details>
+            <summary>{lang==='ru'?'＋ Добавить вручную':'＋ Add manually'}</summary>
+            <form onSubmit={saveFood}>
             <label>{t.food}
               <input required value={form.food_name} onChange={e=>setForm({...form,food_name:e.target.value})} />
             </label>
@@ -1452,8 +1462,9 @@ async function findBarcode(barcode) {
               )}
             </div>
 
-            <button disabled={busy}>{busy?t.loading:t.save}</button>
-          </form>
+              <button disabled={busy}>{busy?t.loading:t.save}</button>
+            </form>
+          </details>
         </section>
 
         <section className="panel">
