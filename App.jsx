@@ -1177,6 +1177,33 @@ async function findBarcode(barcode) {
     }
   }
 
+  function exportDiaryCSV() {
+    const columns = ['date','type','meal','food','amount_g','water_ml','kcal','protein_g','carbs_g','fat_g'];
+    const quote = value => '"' + String(value ?? '').replace(/"/g,'""') + '"';
+    const rows = [
+      columns,
+      ...entries.map(item=>[
+        date,'food',item.meal_type || '',item.food_name || '',
+        item.amount_g ?? '', '', item.energy_kcal ?? '',
+        item.protein_g ?? '',item.carbs_g ?? '',item.fat_g ?? ''
+      ]),
+      ...waterEntries.map(item=>[
+        date,'water','','','',''+(item.amount_ml ?? ''),'','','',''
+      ])
+    ];
+    const csv = '\uFEFF' + rows.map(row=>row.map(quote).join(';')).join('\r\n');
+    const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'jurafit-'+date+'.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setMessage(lang==='ru'?'Экспорт дневника подготовлен':'Diary export prepared');
+  }
+
   const totals = useMemo(()=>entries.reduce((a,x)=>({
     kcal:a.kcal+Number(x.energy_kcal || 0),
     protein:a.protein+Number(x.protein_g || 0),
@@ -1405,7 +1432,10 @@ async function findBarcode(barcode) {
             <input type="date" value={date} max={today()} onChange={e=>e.target.value && setDate(e.target.value)} />
             <button className="secondary" disabled={date>=today()} onClick={()=>setDate(d=>moveDate(d,1))}>→</button>
           </div>
-          <button className="ghost" onClick={()=>setDate(today())}>{t.today}</button>
+          <div className="jf-diary-tools">
+            <button className="ghost" onClick={()=>setDate(today())}>{t.today}</button>
+            <button className="secondary" type="button" onClick={exportDiaryCSV}>↓ {lang==='ru'?'Экспорт CSV':'Export CSV'}</button>
+          </div>
         </section>
 
         <section className="jf-quick-actions">
