@@ -132,9 +132,10 @@ const translations = {
     photoRecognize:'Распознать еду',
     photoLoading:'Загружаем модель и анализируем фото...',
     photoResults:'Возможные варианты',
-    photoNote:'Распознавание может ошибаться. Калории и состав по фото не определяются — проверь и заполни их самостоятельно.',
+    photoNote:'ИИ определяет название блюда по фото, а калории и БЖУ подбираются отдельно из базы продуктов на 100 г. Это приблизительные данные — обязательно проверь их перед сохранением.',
     photoError:'Не удалось распознать фото. Попробуй другое изображение.',
-    photoSelected:'Название перенесено в дневник.'
+    photoSelected:'Название и примерные КБЖУ перенесены в форму. Проверь данные и укажи вес.',
+    photoSelectedNoNutrition:'Название перенесено в форму. Данные КБЖУ не найдены — заполни их вручную.'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
@@ -208,9 +209,10 @@ const translations = {
     photoRecognize:'Recognize food',
     photoLoading:'Loading model and analyzing photo...',
     photoResults:'Possible matches',
-    photoNote:'Recognition can be wrong. Calories and nutrients cannot be determined from a photo — check and enter them yourself.',
+    photoNote:'AI identifies the food from the photo; calories and macros are matched separately from the food database per 100 g. These are estimates — check them before saving.',
     photoError:'Could not recognize this photo. Try another image.',
-    photoSelected:'Food name added to the diary form.'
+    photoSelected:'Food name and estimated macros added. Check them and set the amount.',
+    photoSelectedNoNutrition:'Food name added. Nutrition data was not found — enter it manually.'
   }
 };
 
@@ -384,9 +386,24 @@ async function findBarcode(barcode) {
 
     try {
       const predictions = await recognizeFoodPhoto(photoFile);
-      setPhotoResults(predictions || []);
+      const enriched = await Promise.all((predictions || []).map(async prediction=>{
+        const name = String(prediction.label || '')
+          .replace(/_/g,' ')
+          .replace(/\s+/g,' ')
+          .trim();
+        try {
+          const matches = await findFoods(name);
+          const nutrition = matches.find(food =>
+            [food.kcal,food.protein,food.carbs,food.fat].some(value=>Number.isFinite(value))
+          );
+          return {...prediction,displayName:name,nutrition:nutrition || null};
+        } catch {
+          return {...prediction,displayName:name,nutrition:null};
+        }
+      }));
+      setPhotoResults(enriched);
       setPhotoMessage('');
-      if (!predictions?.length) setPhotoMessage(t.photoError);
+      if (!enriched.length) setPhotoMessage(t.photoError);
     } catch (error) {
       console.error('Photo recognition error:',error);
       setPhotoMessage(t.photoError);
@@ -396,21 +413,26 @@ async function findBarcode(barcode) {
   }
 
   function selectPhotoFood(result) {
-    const name = String(result.label || '')
+    const name = result.displayName || String(result.label || '')
       .replace(/_/g,' ')
       .replace(/\s+/g,' ')
       .trim();
 
     if (!name) return;
 
+    const nutrition = result.nutrition;
     setForm(current=>({
       ...initialForm,
-      food_name:name,
+      food_name:nutrition?.name || name,
       amount_g:'100',
+      energy_kcal:nutrition?.kcal == null ? '' : String(Math.round(nutrition.kcal*10)/10),
+      protein_g:nutrition?.protein == null ? '' : String(Math.round(nutrition.protein*10)/10),
+      carbs_g:nutrition?.carbs == null ? '' : String(Math.round(nutrition.carbs*10)/10),
+      fat_g:nutrition?.fat == null ? '' : String(Math.round(nutrition.fat*10)/10),
       meal_type:current.meal_type || 'snack'
     }));
 
-    setPhotoMessage(t.photoSelected);
+    setPhotoMessage(nutrition ? t.photoSelected : t.photoSelectedNoNutrition);
     setTab('diary');
   }
 
@@ -1389,8 +1411,18 @@ async function findBarcode(barcode) {
             <h3>{t.photoResults}</h3>
             {photoResults.map((item,index)=><div className="entry" key={index}>
               <div style={{minWidth:0,flex:1}}>
-                <b>{String(item.label).replace(/_/g,' ')}</b>
-                <p>{Math.round(item.score*100)}%</p>
+                <b>{item.displayName || String(item.label).replace(/_/g,' ')}</b>
+                <p>{Math.round(item.score*100)}% · {lang==='ru'?'уверенность модели':'model confidence'}</p>
+                {item.nutrition ?
+                  <small>
+                    {Math.round(item.nutrition.kcal ?? 0)} kcal ·
+                    Б {item.nutrition.protein ?? '—'} г ·
+                    У {item.nutrition.carbs ?? '—'} г ·
+                    Ж {item.nutrition.fat ?? '—'} г
+                    <br />{lang==='ru'?'примерно на 100 г из базы':'approx. per 100 g from database'}
+                  </small> :
+                  <small>{lang==='ru'?'КБЖУ не найдены в базе':'Nutrition data not found'}</small>
+                }
               </div>
               <button type="button" onClick={()=>selectPhotoFood(item)}>
                 {t.addFound}
