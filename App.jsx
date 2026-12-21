@@ -50,11 +50,58 @@ async function recognizeFoodPhoto(file) {
   }
 
   const classifier = await foodClassifierPromise;
-  const imageUrl = URL.createObjectURL(file);
+  const originalUrl = URL.createObjectURL(file);
+  let cropUrl = null;
+
   try {
-    return await classifier(imageUrl,{top_k:5});
+    const originalResults = await classifier(originalUrl,{top_k:10});
+    let cropResults = [];
+
+    // A second, tighter view helps when the dish fills only part of the photo.
+    try {
+      const image = new Image();
+      image.src = originalUrl;
+      await new Promise((resolve,reject)=>{
+        image.onload = resolve;
+        image.onerror = reject;
+      });
+
+      const side = Math.min(image.naturalWidth,image.naturalHeight) * 0.82;
+      const sx = (image.naturalWidth-side)/2;
+      const sy = (image.naturalHeight-side)/2;
+      const canvas = document.createElement('canvas');
+      canvas.width = 384;
+      canvas.height = 384;
+      const context = canvas.getContext('2d');
+      context.drawImage(image,sx,sy,side,side,0,0,384,384);
+
+      const cropBlob = await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.88));
+      if (cropBlob) {
+        cropUrl = URL.createObjectURL(cropBlob);
+        cropResults = await classifier(cropUrl,{top_k:10});
+      }
+    } catch (cropError) {
+      console.warn('Center-crop recognition skipped:',cropError);
+    }
+
+    const combined = new Map();
+    for (const item of originalResults || []) {
+      combined.set(item.label,{...item,score:(item.score || 0) * 0.6});
+    }
+    for (const item of cropResults || []) {
+      const previous = combined.get(item.label);
+      combined.set(item.label,{
+        ...item,
+        score:(previous?.score || 0) + (item.score || 0) * 0.4
+      });
+    }
+
+    return [...combined.values()]
+      .sort((a,b)=>b.score-a.score)
+      .slice(0,5);
   } finally {
-    URL.revokeObjectURL(imageUrl);
+    URL.revokeObjectURL(originalUrl);
+    if (cropUrl) URL.revokeObjectURL(cropUrl);
   }
 }
 
