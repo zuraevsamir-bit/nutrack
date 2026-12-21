@@ -20,8 +20,11 @@ const initialForm = {
   energy_kcal:'',
   protein_g:'',
   carbs_g:'',
-  fat_g:''
+  fat_g:'',
+  meal_type:'snack'
 };
+
+const mealTypes = ['breakfast','lunch','dinner','snack'];
 
 const translations = {
   ru:{
@@ -72,7 +75,12 @@ const translations = {
     waterAdded:'Вода добавлена',
     waterError:'Не удалось сохранить воду',
     waterWeek:'Вода за последние 7 дней',
-    waterNoWeek:'За последние 7 дней записей о воде нет'
+    waterNoWeek:'За последние 7 дней записей о воде нет',
+    meal:'Приём пищи',
+    breakfast:'Завтрак',
+    lunch:'Обед',
+    dinner:'Ужин',
+    snack:'Перекус'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
@@ -122,7 +130,12 @@ const translations = {
     waterAdded:'Water added',
     waterError:'Could not save water',
     waterWeek:'Water over the last 7 days',
-    waterNoWeek:'No water entries in the last 7 days'
+    waterNoWeek:'No water entries in the last 7 days',
+    meal:'Meal',
+    breakfast:'Breakfast',
+    lunch:'Lunch',
+    dinner:'Dinner',
+    snack:'Snack'
   }
 };
 
@@ -358,6 +371,7 @@ export default function App() {
       protein_g:form.protein_g==='' ? null : Number(form.protein_g),
       carbs_g:form.carbs_g==='' ? null : Number(form.carbs_g),
       fat_g:form.fat_g==='' ? null : Number(form.fat_g),
+      meal_type:form.meal_type || 'snack',
       consumed_at:new Date(date+'T12:00:00').toISOString()
     };
 
@@ -445,7 +459,8 @@ export default function App() {
       energy_kcal:food.kcal==null ? '' : String(Math.round(Number(food.kcal)*10)/10),
       protein_g:food.protein==null ? '' : String(food.protein),
       carbs_g:food.carbs==null ? '' : String(food.carbs),
-      fat_g:food.fat==null ? '' : String(food.fat)
+      fat_g:food.fat==null ? '' : String(food.fat),
+      meal_type:form.meal_type || 'snack'
     });
 
     setBarcodeDraft(null);
@@ -506,7 +521,8 @@ export default function App() {
       energy_kcal:barcodeDraft.energy_kcal,
       protein_g:barcodeDraft.protein_g,
       carbs_g:barcodeDraft.carbs_g,
-      fat_g:barcodeDraft.fat_g
+      fat_g:barcodeDraft.fat_g,
+      meal_type:form.meal_type || 'snack'
     });
   }
 
@@ -614,6 +630,16 @@ export default function App() {
     carbs:a.carbs+Number(x.carbs_g || 0),
     fat:a.fat+Number(x.fat_g || 0)
   }),{kcal:0,protein:0,carbs:0,fat:0}),[entries]);
+
+  const groupedEntries = useMemo(()=>{
+    const groups = {};
+    mealTypes.forEach(type=>groups[type]=[]);
+    entries.forEach(item=>{
+      const type = mealTypes.includes(item.meal_type) ? item.meal_type : 'snack';
+      groups[type].push(item);
+    });
+    return groups;
+  },[entries]);
 
   const waterTotal = useMemo(
     ()=>waterEntries.reduce((sum,item)=>sum+Number(item.amount_ml || 0),0),
@@ -783,6 +809,17 @@ export default function App() {
               <input required value={form.food_name} onChange={e=>setForm({...form,food_name:e.target.value})} />
             </label>
 
+            <label>{t.meal}
+              <select
+                value={form.meal_type}
+                onChange={e=>setForm({...form,meal_type:e.target.value})}
+              >
+                {mealTypes.map(type=>
+                  <option key={type} value={type}>{t[type]}</option>
+                )}
+              </select>
+            </label>
+
             <div className="fields">
               {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
                 <label key={key}>
@@ -798,11 +835,29 @@ export default function App() {
 
         <section className="panel">
           <h2>{t.diary}</h2>
+
           {entries.length===0 ? <p className="muted">{t.noItems}</p> :
-            entries.map(item=><div className="entry" key={item.id}>
-              <div><b>{item.food_name}</b><p>{item.amount_g} g · {item.energy_kcal ?? '—'} kcal</p></div>
-              <button className="delete" onClick={()=>deleteFood(item.id)}>{t.delete}</button>
-            </div>)
+            mealTypes.map(type=>(
+              <div key={type} style={{marginBottom:'20px'}}>
+                <h3 style={{color:'#a3f36b',marginBottom:'10px'}}>
+                  {t[type]}
+                  <span style={{fontSize:'13px',fontWeight:400,marginLeft:'8px',color:'var(--muted)'}}>
+                    {groupedEntries[type].length}
+                  </span>
+                </h3>
+
+                {groupedEntries[type].length===0 ?
+                  <p className="muted" style={{fontSize:'13px'}}>—</p> :
+                  groupedEntries[type].map(item=><div className="entry" key={item.id}>
+                    <div>
+                      <b>{item.food_name}</b>
+                      <p>{item.amount_g} g · {item.energy_kcal ?? '—'} kcal</p>
+                    </div>
+                    <button className="delete" onClick={()=>deleteFood(item.id)}>{t.delete}</button>
+                  </div>)
+                }
+              </div>
+            ))
           }
         </section>
       </>}
@@ -862,26 +917,24 @@ export default function App() {
           <h2>{t.waterWeek}</h2>
 
           {waterWeekBusy ? <p className="muted">{t.loading}</p> :
-            waterWeek.every(day=>Number(day.amount_ml || 0)===0) && waterWeek.length===0 ?
+            waterWeekStats.every(day=>day.total===0) ?
               <p className="muted">{t.waterNoWeek}</p> :
-              waterWeekStats.every(day=>day.total===0) ?
-                <p className="muted">{t.waterNoWeek}</p> :
-                <div className="jf-chart">
-                  {waterWeekStats.map(day=><div className="jf-bar-column" key={day.date}>
-                    <span className="jf-bar-value">{day.total ? day.total : ''}</span>
-                    <div className="jf-bar-track">
-                      <div
-                        className="jf-bar"
-                        style={{
-                          height:`${day.total ? Math.max(3,day.total/maxWater*100) : 0}%`,
-                          background:'#a3f36b'
-                        }}
-                      />
-                    </div>
-                    <small>{shortDay(day.date)}</small>
-                    <small>{shortDate(day.date)}</small>
-                  </div>)}
-                </div>
+              <div className="jf-chart">
+                {waterWeekStats.map(day=><div className="jf-bar-column" key={day.date}>
+                  <span className="jf-bar-value">{day.total ? day.total : ''}</span>
+                  <div className="jf-bar-track">
+                    <div
+                      className="jf-bar"
+                      style={{
+                        height:`${day.total ? Math.max(3,day.total/maxWater*100) : 0}%`,
+                        background:'#a3f36b'
+                      }}
+                    />
+                  </div>
+                  <small>{shortDay(day.date)}</small>
+                  <small>{shortDate(day.date)}</small>
+                </div>)}
+              </div>
           }
 
           <div style={{marginTop:'14px'}}>
