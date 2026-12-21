@@ -128,7 +128,8 @@ const translations = {
     deleteConfirm:'Удалить эту запись?',
     photoTitle:'Распознавание еды по фото',
     photoHint:'Загрузи фото блюда. Модель попробует определить его название.',
-    photoChoose:'Выбрать фото',
+    photoChoose:'Выбрать из галереи',
+    photoCamera:'Сделать фото камерой',
     photoRecognize:'Распознать еду',
     photoLoading:'Загружаем модель и анализируем фото...',
     photoResults:'Возможные варианты',
@@ -205,7 +206,8 @@ const translations = {
     deleteConfirm:'Delete this entry?',
     photoTitle:'Food photo recognition',
     photoHint:'Upload a meal photo. The model will try to identify it.',
-    photoChoose:'Choose photo',
+    photoChoose:'Choose from gallery',
+    photoCamera:'Take a photo',
     photoRecognize:'Recognize food',
     photoLoading:'Loading model and analyzing photo...',
     photoResults:'Possible matches',
@@ -1373,15 +1375,25 @@ async function findBarcode(barcode) {
           <h2>{t.photoTitle}</h2>
           <p className="muted">{t.photoHint}</p>
 
-          <label style={{display:'block',marginBottom:'12px'}}>
-            {t.photoChoose}
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handlePhotoChange}
-            />
-          </label>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'10px',marginBottom:'12px'}}>
+            <label style={{display:'block',margin:0}}>
+              <span className="button">{t.photoChoose}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoChange}
+              />
+            </label>
+            <label style={{display:'block',margin:0}}>
+              <span className="button secondary">{t.photoCamera}</span>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handlePhotoChange}
+              />
+            </label>
+          </div>
 
           {photoPreview && <img
             src={photoPreview}
