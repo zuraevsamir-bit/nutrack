@@ -1324,8 +1324,9 @@ async function findBarcode(barcode) {
       </div>
 
       <div className="actions">
-        {!appInstalled && <button className="ghost" type="button" onClick={handleInstallApp}>
-          ⬇ {t.installApp}
+        {!appInstalled && <button className="ghost jf-install-button" type="button" onClick={handleInstallApp}>
+          <img src="/nutrack/icon.svg" alt="" className="jf-app-avatar" />
+          <span>{t.installApp}</span>
         </button>}
         <button className="lang" onClick={()=>setLang(lang==='ru'?'en':'ru')}>
           {lang.toUpperCase()}
@@ -1411,8 +1412,14 @@ async function findBarcode(barcode) {
             <span className="jf-quick-icon">＋</span>
             <span><b>{lang==='ru'?'Добавить еду':'Add food'}</b><small>{lang==='ru'?'Поиск и фото':'Search and photo'}</small></span>
           </button>
-          <button type="button" onClick={()=>setTab('search')}>📷 <span>{lang==='ru'?'Фото':'Photo'}</span></button>
-          <button type="button" onClick={()=>{setTab('search');setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);}}>▦ <span>{lang==='ru'?'Штрихкод':'Barcode'}</span></button>
+          <button type="button" onClick={()=>setTab('search')}>
+            <svg className="jf-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span>{lang==='ru'?'Фото':'Photo'}</span>
+          </button>
+          <button type="button" onClick={()=>{setTab('search');setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);}}>
+            <svg className="jf-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M6 5v14M9 5v14M12 5v14M14 5v14M17 5v14M19 5v14M21 5v14"/></svg>
+            <span>{lang==='ru'?'Штрихкод':'Barcode'}</span>
+          </button>
         </section>
 
         <section className="panel">
