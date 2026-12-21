@@ -35,6 +35,7 @@ const translations = {
     grams:'Количество, г', kcal:'Калории',
     protein:'Белки', carbs:'Углеводы', fat:'Жиры',
     save:'Сохранить', delete:'Удалить',
+    edit:'Изменить', cancel:'Отмена',
     email:'Электронная почта', password:'Пароль',
     login:'Войти', signup:'Регистрация', logout:'Выйти',
     noItems:'Записей пока нет',
@@ -65,7 +66,6 @@ const translations = {
     manualHint:'Продукта нет в базе. Введи данные с упаковки.',
     barcode:'Штрихкод',
     useProduct:'Перенести в дневник',
-    cancel:'Отмена',
     waterTitle:'Учёт воды',
     waterToday:'Выпито за день',
     waterAdd:'Добавить воду',
@@ -80,7 +80,10 @@ const translations = {
     breakfast:'Завтрак',
     lunch:'Обед',
     dinner:'Ужин',
-    snack:'Перекус'
+    snack:'Перекус',
+    editTitle:'Редактировать продукт',
+    saved:'Изменения сохранены',
+    deleteConfirm:'Удалить эту запись?'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
@@ -90,6 +93,7 @@ const translations = {
     grams:'Amount, g', kcal:'Calories',
     protein:'Protein', carbs:'Carbs', fat:'Fat',
     save:'Save', delete:'Delete',
+    edit:'Edit', cancel:'Cancel',
     email:'Email', password:'Password',
     login:'Sign in', signup:'Sign up', logout:'Sign out',
     noItems:'No entries yet',
@@ -120,7 +124,6 @@ const translations = {
     manualHint:'Product is not in the database. Enter details from the package.',
     barcode:'Barcode',
     useProduct:'Add to diary',
-    cancel:'Cancel',
     waterTitle:'Water tracker',
     waterToday:'Water today',
     waterAdd:'Add water',
@@ -135,7 +138,10 @@ const translations = {
     breakfast:'Breakfast',
     lunch:'Lunch',
     dinner:'Dinner',
-    snack:'Snack'
+    snack:'Snack',
+    editTitle:'Edit food',
+    saved:'Changes saved',
+    deleteConfirm:'Delete this entry?'
   }
 };
 
@@ -220,6 +226,10 @@ export default function App() {
   const [waterBusy,setWaterBusy] = useState(false);
   const [waterWeek,setWaterWeek] = useState([]);
   const [waterWeekBusy,setWaterWeekBusy] = useState(false);
+
+  const [editingEntry,setEditingEntry] = useState(null);
+  const [editForm,setEditForm] = useState(initialForm);
+  const [editBusy,setEditBusy] = useState(false);
 
   useEffect(()=>{
     if (!supabase) return;
@@ -390,6 +400,77 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function openEdit(item) {
+    setEditingEntry(item);
+    setEditForm({
+      food_name:item.food_name || '',
+      amount_g:String(item.amount_g ?? '100'),
+      energy_kcal:item.energy_kcal == null ? '' : String(item.energy_kcal),
+      protein_g:item.protein_g == null ? '' : String(item.protein_g),
+      carbs_g:item.carbs_g == null ? '' : String(item.carbs_g),
+      fat_g:item.fat_g == null ? '' : String(item.fat_g),
+      meal_type:mealTypes.includes(item.meal_type) ? item.meal_type : 'snack'
+    });
+    setMessage('');
+  }
+
+  async function saveEdit(e) {
+    e.preventDefault();
+
+    if (!editingEntry || !session?.user) return;
+
+    if (!editForm.food_name.trim() || !Number.isFinite(Number(editForm.amount_g)) || Number(editForm.amount_g)<=0) {
+      setMessage(lang==='ru'
+        ? 'Проверь название и количество продукта.'
+        : 'Check the food name and amount.'
+      );
+      return;
+    }
+
+    const numericFields = [
+      editForm.energy_kcal,
+      editForm.protein_g,
+      editForm.carbs_g,
+      editForm.fat_g
+    ];
+
+    if (numericFields.some(value=>value!=='' && (!Number.isFinite(Number(value)) || Number(value)<0))) {
+      setMessage(lang==='ru'
+        ? 'Питательные значения должны быть неотрицательными числами.'
+        : 'Nutrition values must be non-negative numbers.'
+      );
+      return;
+    }
+
+    setEditBusy(true);
+    setMessage('');
+
+    const {error} = await supabase
+      .from('food_entries')
+      .update({
+        food_name:editForm.food_name.trim(),
+        amount_g:Number(editForm.amount_g),
+        energy_kcal:editForm.energy_kcal==='' ? null : Number(editForm.energy_kcal),
+        protein_g:editForm.protein_g==='' ? null : Number(editForm.protein_g),
+        carbs_g:editForm.carbs_g==='' ? null : Number(editForm.carbs_g),
+        fat_g:editForm.fat_g==='' ? null : Number(editForm.fat_g),
+        meal_type:editForm.meal_type
+      })
+      .eq('id',editingEntry.id)
+      .eq('user_id',session.user.id);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setEditingEntry(null);
+      setMessage('✓ '+t.saved);
+      await loadEntries(session.user.id,date);
+      await loadStats(session.user.id,period);
+    }
+
+    setEditBusy(false);
   }
 
   async function addWater(amount) {
@@ -612,13 +693,17 @@ export default function App() {
   },[scannerOpen]);
 
   async function deleteFood(id) {
+    if (!window.confirm(t.deleteConfirm)) return;
+
     const {error} = await supabase
       .from('food_entries')
       .delete()
-      .eq('id',id);
+      .eq('id',id)
+      .eq('user_id',session.user.id);
 
     if (error) setMessage(error.message);
     else {
+      setMessage(lang==='ru'?'Запись удалена':'Entry deleted');
       await loadEntries(session.user.id,date);
       await loadStats(session.user.id,period);
     }
@@ -849,11 +934,33 @@ export default function App() {
                 {groupedEntries[type].length===0 ?
                   <p className="muted" style={{fontSize:'13px'}}>—</p> :
                   groupedEntries[type].map(item=><div className="entry" key={item.id}>
-                    <div>
+                    <div style={{minWidth:0,flex:1}}>
                       <b>{item.food_name}</b>
                       <p>{item.amount_g} g · {item.energy_kcal ?? '—'} kcal</p>
+                      <small>
+                        Б: {item.protein_g ?? '—'} г ·
+                        У: {item.carbs_g ?? '—'} г ·
+                        Ж: {item.fat_g ?? '—'} г
+                      </small>
                     </div>
-                    <button className="delete" onClick={()=>deleteFood(item.id)}>{t.delete}</button>
+                    <div style={{display:'flex',gap:'7px',flexWrap:'wrap'}}>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={()=>openEdit(item)}
+                        disabled={busy || editBusy}
+                      >
+                        {t.edit}
+                      </button>
+                      <button
+                        type="button"
+                        className="delete"
+                        onClick={()=>deleteFood(item.id)}
+                        disabled={busy || editBusy}
+                      >
+                        {t.delete}
+                      </button>
+                    </div>
                   </div>)
                 }
               </div>
@@ -1093,6 +1200,88 @@ export default function App() {
         </>}
       </section>}
     </>}
+
+    {editingEntry && <div
+      onClick={e=>{if(e.target===e.currentTarget && !editBusy) setEditingEntry(null);}}
+      style={{
+        position:'fixed',
+        inset:0,
+        zIndex:1000,
+        background:'rgba(0,0,0,0.78)',
+        display:'flex',
+        alignItems:'center',
+        justifyContent:'center',
+        padding:'16px',
+        overflowY:'auto'
+      }}
+    >
+      <section
+        className="panel"
+        style={{
+          width:'100%',
+          maxWidth:'520px',
+          maxHeight:'90vh',
+          overflowY:'auto',
+          margin:'auto',
+          border:'1px solid rgba(163,243,107,0.35)',
+          boxShadow:'0 20px 70px rgba(0,0,0,0.5)'
+        }}
+      >
+        <h2>{t.editTitle}</h2>
+
+        <form onSubmit={saveEdit}>
+          <label>{t.food}
+            <input
+              required
+              value={editForm.food_name}
+              onChange={e=>setEditForm({...editForm,food_name:e.target.value})}
+            />
+          </label>
+
+          <label>{t.meal}
+            <select
+              value={editForm.meal_type}
+              onChange={e=>setEditForm({...editForm,meal_type:e.target.value})}
+            >
+              {mealTypes.map(type=>
+                <option key={type} value={type}>{t[type]}</option>
+              )}
+            </select>
+          </label>
+
+          <div className="fields">
+            {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
+              <label key={key}>
+                {[t.grams,t.kcal,t.protein,t.carbs,t.fat][i]}
+                <input
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  required={i===0}
+                  value={editForm[key]}
+                  onChange={e=>setEditForm({...editForm,[key]:e.target.value})}
+                />
+              </label>
+            )}
+          </div>
+
+          <div className="buttons" style={{display:'flex',gap:'10px',marginTop:'18px'}}>
+            <button type="submit" disabled={editBusy} style={{flex:1}}>
+              {editBusy?t.loading:t.save}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={editBusy}
+              onClick={()=>setEditingEntry(null)}
+              style={{flex:1}}
+            >
+              {t.cancel}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>}
 
     {message && <p className="message">{message}</p>}
     <footer>JURAFIT · NUTRITION & WELLBEING</footer>
