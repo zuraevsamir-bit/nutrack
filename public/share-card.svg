@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1c3523"/><stop offset="1" stop-color="#090d0b"/></linearGradient><radialGradient id="glow"><stop stop-color="#a3f36b" stop-opacity=".23"/><stop offset="1" stop-color="#a3f36b" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="630" fill="url(#bg)"/><circle cx="950" cy="300" r="360" fill="url(#glow)"/>
+<rect x="90" y="110" width="150" height="150" rx="38" fill="#a3f36b"/><path d="M165 140v92M130 186h70" stroke="#10180f" stroke-width="16" stroke-linecap="round"/>
+<text x="90" y="370" fill="#f4f7f2" font-family="Arial,sans-serif" font-size="94" font-weight="800">JURAFIT</text>
+<text x="94" y="438" fill="#a3f36b" font-family="Arial,sans-serif" font-size="34" font-weight="700">ТВОЙ ДНЕВНИК ПИТАНИЯ</text>
+<text x="94" y="510" fill="#c1cec3" font-family="Arial,sans-serif" font-size="25">Питание, продукты и вода — в одном бесплатном приложении.</text>
+<circle cx="1000" cy="320" r="126" fill="#a3f36b" opacity=".12"/><path d="M1000 195c-54 0-98 44-98 98 0 72 98 144 98 144s98-72 98-144c0-54-44-98-98-98Z" fill="#a3f36b"/><path d="M1000 248v91m-32-45h64" stroke="#10180f" stroke-width="15" stroke-linecap="round"/>
+</svg>
