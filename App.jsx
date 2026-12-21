@@ -351,6 +351,8 @@ async function findBarcode(barcode) {
   };
 } export default function App() {
   const [lang,setLang] = useState('ru');
+  const [profileSync,setProfileSync] = useState('local');
+  const [profileSyncReady,setProfileSyncReady] = useState(false);
   const t = translations[lang];
   const [installPrompt,setInstallPrompt] = useState(null);
   const [installMessage,setInstallMessage] = useState('');
@@ -457,8 +459,75 @@ async function findBarcode(barcode) {
   }
 
   useEffect(()=>{
-    localStorage.setItem('jurafit-meal-routine',JSON.stringify(mealRoutine));
-  },[mealRoutine]);
+    const userId=session?.user?.id;
+    if (!userId || !supabase) {
+      setProfileSyncReady(false);
+      setProfileSync('local');
+      return;
+    }
+    let cancelled=false;
+    async function syncProfile() {
+      setProfileSync('syncing');
+      setProfileSyncReady(false);
+      const {data:{user},error}=await supabase.auth.getUser();
+      if (cancelled) return;
+      if (error || !user) {
+        setProfileSync('error');
+        return;
+      }
+      const meta=user.user_metadata?.jurafit_preferences || {};
+      const readLocal=(key,fallback)=>{
+        try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); }
+        catch { return fallback; }
+      };
+      const localRoutine=readLocal('jurafit-meal-routine-'+userId,readLocal('jurafit-meal-routine',{}));
+      const localCorrections=readLocal('jurafit-photo-corrections-'+userId,readLocal('jurafit-photo-corrections',{}));
+      const routine={...localRoutine,...(meta.mealRoutine || {})};
+      const corrections={...localCorrections,...(meta.photoCorrections || {})};
+      const nextLang=meta.lang==='en' || meta.lang==='ru' ? meta.lang : (localStorage.getItem('jurafit-lang-'+userId) || localStorage.getItem('jurafit-lang') || 'ru');
+      setMealRoutine(routine);
+      setPhotoCorrections(corrections);
+      setLang(nextLang==='en'?'en':'ru');
+      localStorage.setItem('jurafit-meal-routine-'+userId,JSON.stringify(routine));
+      localStorage.setItem('jurafit-photo-corrections-'+userId,JSON.stringify(corrections));
+      localStorage.setItem('jurafit-lang-'+userId,nextLang);
+      localStorage.removeItem('jurafit-meal-routine');
+      localStorage.removeItem('jurafit-photo-corrections');
+      if (JSON.stringify(meta.mealRoutine || {})!==JSON.stringify(routine) ||
+          JSON.stringify(meta.photoCorrections || {})!==JSON.stringify(corrections) ||
+          meta.lang!==nextLang) {
+        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections}}});
+        if (cancelled) return;
+        if (saveError) {
+          setProfileSync('error');
+          setProfileSyncReady(true);
+          return;
+        }
+      }
+      if (cancelled) return;
+      setProfileSync('synced');
+      setProfileSyncReady(true);
+    }
+    syncProfile();
+    return ()=>{cancelled=true};
+  },[session?.user?.id]);
+
+  useEffect(()=>{
+    if (!profileSyncReady || !session?.user?.id || !supabase) return;
+    const userId=session.user.id;
+    localStorage.setItem('jurafit-meal-routine-'+userId,JSON.stringify(mealRoutine));
+    localStorage.setItem('jurafit-photo-corrections-'+userId,JSON.stringify(photoCorrections));
+    localStorage.setItem('jurafit-lang-'+userId,lang);
+    const timer=setTimeout(async()=>{
+      setProfileSync('syncing');
+      const {data:{user}}=await supabase.auth.getUser();
+      if (!user || user.id!==userId) return;
+      const current=user.user_metadata?.jurafit_preferences || {};
+      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections}}});
+      setProfileSync(error?'error':'synced');
+    },500);
+    return ()=>clearTimeout(timer);
+  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections]);
 
   useEffect(()=>{
     if (!supabase) return;
@@ -595,7 +664,8 @@ async function findBarcode(barcode) {
       const next = {...photoCorrections,[sourceName.toLocaleLowerCase()]:correctedName};
       setPhotoCorrections(next);
       try {
-        localStorage.setItem('jurafit-photo-corrections',JSON.stringify(next));
+        const key=session?.user?.id ? 'jurafit-photo-corrections-'+session.user.id : 'jurafit-photo-corrections';
+        localStorage.setItem(key,JSON.stringify(next));
       } catch (error) {
         console.warn('Could not save photo correction:',error);
       }
