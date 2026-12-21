@@ -109,6 +109,7 @@ const translations = {
   ru:{
     tagline:'ТВОЙ ДНЕВНИК ПИТАНИЯ',
     today:'Сегодня', diary:'Дневник', search:'Поиск продуктов',
+    mealRoutine:'Регулярность питания', mealRoutineHint:'Отмечай приёмы пищи в течение дня — без оценок и ограничений.', mealDone:'Отмечено', mealProgress:'Приёмов пищи отмечено',
     statistics:'Статистика', water:'Вода',
     favorites:'Избранное', favorite:'В избранное',
     addFavorite:'Добавить в избранное',
@@ -188,6 +189,7 @@ const translations = {
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
     today:'Today', diary:'Diary', search:'Food search',
+    mealRoutine:'Meal routine', mealRoutineHint:'Tick meals as you have them — no scores or restrictions.', mealDone:'Done', mealProgress:'Meals checked',
     statistics:'Statistics', water:'Water',
     favorites:'Favorites', favorite:'Favorite',
     addFavorite:'Add to favorites',
@@ -352,6 +354,10 @@ async function findBarcode(barcode) {
   const [password,setPassword] = useState('');
   const [entries,setEntries] = useState([]);
   const [date,setDate] = useState(today);
+  const [mealRoutine,setMealRoutine] = useState(()=>{
+    try { return JSON.parse(localStorage.getItem('jurafit-meal-routine') || '{}'); }
+    catch { return {}; }
+  });
   const [tab,setTab] = useState('diary');
   const [form,setForm] = useState(initialForm);
   const [query,setQuery] = useState('');
@@ -396,6 +402,10 @@ async function findBarcode(barcode) {
       return {};
     }
   });
+
+  useEffect(()=>{
+    localStorage.setItem('jurafit-meal-routine',JSON.stringify(mealRoutine));
+  },[mealRoutine]);
 
   useEffect(()=>{
     if (!supabase) return;
@@ -1273,6 +1283,18 @@ async function findBarcode(barcode) {
             <button className="secondary" disabled={date>=today()} onClick={()=>setDate(d=>moveDate(d,1))}>→</button>
           </div>
           <button className="ghost" onClick={()=>setDate(today())}>{t.today}</button>
+        </section>
+
+        <section className="panel">
+          <h2>{t.mealRoutine}</h2>
+          <p className="muted">{t.mealRoutineHint}</p>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'10px'}}>
+            {['breakfast','lunch','dinner'].map(type=><label key={type} style={{display:'flex',alignItems:'center',gap:'8px',padding:'12px',borderRadius:'12px',background:mealRoutine[date]?.[type]?'rgba(163,243,107,.12)':'rgba(255,255,255,.04)',border:'1px solid var(--border,#333)',cursor:'pointer'}}>
+              <input type="checkbox" checked={Boolean(mealRoutine[date]?.[type])} onChange={e=>setMealRoutine(prev=>({...prev,[date]:{...(prev[date]||{}),[type]:e.target.checked}}))} />
+              <span>{t[type]}</span>
+            </label>)}
+          </div>
+          <p className="muted" style={{marginBottom:0}}>{Object.values(mealRoutine[date]||{}).filter(Boolean).length} / 3 — {t.mealProgress}</p>
         </section>
 
         <section className="summary">
