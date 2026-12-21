@@ -389,6 +389,13 @@ async function findBarcode(barcode) {
   const [photoCorrectionResults,setPhotoCorrectionResults] = useState([]);
   const [photoCorrectionBusy,setPhotoCorrectionBusy] = useState(false);
   const [photoCorrectionSearched,setPhotoCorrectionSearched] = useState(false);
+  const [photoCorrections,setPhotoCorrections] = useState(()=>{
+    try {
+      return JSON.parse(localStorage.getItem('jurafit-photo-corrections') || '{}');
+    } catch {
+      return {};
+    }
+  });
 
   useEffect(()=>{
     if (!supabase) return;
@@ -445,18 +452,20 @@ async function findBarcode(barcode) {
     try {
       const predictions = await recognizeFoodPhoto(photoFile);
       const enriched = await Promise.all((predictions || []).map(async prediction=>{
-        const name = String(prediction.label || '')
+        const originalName = String(prediction.label || '')
           .replace(/_/g,' ')
           .replace(/\s+/g,' ')
           .trim();
+        const learnedName = photoCorrections[originalName.toLocaleLowerCase()];
+        const name = learnedName || originalName;
         try {
           const matches = await findFoods(name);
           const nutrition = matches.find(food =>
             [food.kcal,food.protein,food.carbs,food.fat].some(value=>Number.isFinite(value))
           );
-          return {...prediction,displayName:name,nutrition:nutrition || null};
+          return {...prediction,originalName,displayName:name,learned:Boolean(learnedName),nutrition:nutrition || null};
         } catch {
-          return {...prediction,displayName:name,nutrition:null};
+          return {...prediction,originalName,displayName:name,learned:Boolean(learnedName),nutrition:null};
         }
       }));
       setPhotoResults(enriched);
@@ -469,6 +478,24 @@ async function findBarcode(barcode) {
     } finally {
       setPhotoBusy(false);
     }
+  }
+
+  function selectCorrectedPhotoFood(food) {
+    const sourceName = photoResults[0]?.originalName ||
+      String(photoResults[0]?.label || '').replace(/_/g,' ').replace(/\s+/g,' ').trim();
+    const correctedName = String(food.name || photoCorrection).trim();
+
+    if (sourceName && correctedName) {
+      const next = {...photoCorrections,[sourceName.toLocaleLowerCase()]:correctedName};
+      setPhotoCorrections(next);
+      try {
+        localStorage.setItem('jurafit-photo-corrections',JSON.stringify(next));
+      } catch (error) {
+        console.warn('Could not save photo correction:',error);
+      }
+    }
+
+    selectFood(food);
   }
 
   async function searchCorrectedPhotoFood() {
@@ -1495,6 +1522,7 @@ async function findBarcode(barcode) {
             {photoResults.map((item,index)=><div className="entry" key={index}>
               <div style={{minWidth:0,flex:1}}>
                 <b>{item.displayName || String(item.label).replace(/_/g,' ')}</b>
+                {item.learned && <small style={{display:'block',color:'#a3f36b'}}>{lang==='ru'?'✓ Учтено твоё исправление':'✓ Your correction applied'}</small>}
                 <p>{Math.round(item.score*100)}% · {lang==='ru'?'уверенность модели':'model confidence'}</p>
                 {item.nutrition ?
                   <small>
@@ -1522,7 +1550,7 @@ async function findBarcode(barcode) {
             </div>
             {photoCorrectionResults.map((food,index)=><div className="entry" key={index}>
               <div style={{minWidth:0,flex:1}}><b>{food.name}</b><small>{food.kcal ?? '—'} kcal · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'} на 100 г</small></div>
-              <button type="button" onClick={()=>selectFood(food)}>{t.addFound}</button>
+              <button type="button" onClick={()=>selectCorrectedPhotoFood(food)}>{t.addFound}</button>
             </div>)}
             {photoCorrectionSearched && photoCorrectionResults.length===0 && !photoCorrectionBusy && <p className="muted">{t.photoCorrectEmpty}</p>}
           </div>}
