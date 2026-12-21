@@ -489,7 +489,8 @@ async function findBarcode(barcode) {
       }
       const remote=Array.isArray(user.user_metadata?.jurafit_meal_templates)
         ? user.user_metadata.jurafit_meal_templates : [];
-      const local=(()=>{try{return JSON.parse(localStorage.getItem('jurafit-meal-templates') || '[]')}catch{return []}})();
+      const accountKey='jurafit-meal-templates-'+userId;
+      const local=(()=>{try{return JSON.parse(localStorage.getItem(accountKey) || localStorage.getItem('jurafit-meal-templates') || '[]')}catch{return []}})();
       const byId=new Map();
       [...remote,...local].forEach(item=>byId.set(String(item.id),item));
       const merged=Array.from(byId.values()).slice(0,30);
@@ -499,13 +500,15 @@ async function findBarcode(barcode) {
         if (error) {
           setTemplatesSync('error');
           setMealTemplates(merged);
-          localStorage.setItem('jurafit-meal-templates',JSON.stringify(merged));
+          localStorage.setItem('jurafit-meal-templates-'+userId,JSON.stringify(merged));
+          localStorage.removeItem('jurafit-meal-templates');
           return;
         }
       }
       if (cancelled) return;
       setMealTemplates(merged);
-      localStorage.setItem('jurafit-meal-templates',JSON.stringify(merged));
+      localStorage.setItem('jurafit-meal-templates-'+userId,JSON.stringify(merged));
+      localStorage.removeItem('jurafit-meal-templates');
       setTemplatesSync('synced');
     }
     syncTemplates();
@@ -680,7 +683,7 @@ async function findBarcode(barcode) {
     }))};
     const next=[template,...mealTemplates].slice(0,30);
     setMealTemplates(next);
-    localStorage.setItem('jurafit-meal-templates',JSON.stringify(next));
+    localStorage.setItem(session?.user?.id ? 'jurafit-meal-templates-'+session.user.id : 'jurafit-meal-templates',JSON.stringify(next));
     if (session?.user && supabase) {
       setTemplatesSync('syncing');
       const {error}=await supabase.auth.updateUser({data:{jurafit_meal_templates:next}});
@@ -711,7 +714,7 @@ async function findBarcode(barcode) {
   async function deleteMealTemplate(id) {
     const next=mealTemplates.filter(item=>item.id!==id);
     setMealTemplates(next);
-    localStorage.setItem('jurafit-meal-templates',JSON.stringify(next));
+    localStorage.setItem(session?.user?.id ? 'jurafit-meal-templates-'+session.user.id : 'jurafit-meal-templates',JSON.stringify(next));
     if (session?.user && supabase) {
       setTemplatesSync('syncing');
       const {error}=await supabase.auth.updateUser({data:{jurafit_meal_templates:next}});
