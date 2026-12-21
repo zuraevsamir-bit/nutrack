@@ -370,6 +370,7 @@ async function findBarcode(barcode) {
     catch { return {}; }
   });
   const [tab,setTab] = useState('diary');
+  const [quickMenuOpen,setQuickMenuOpen] = useState(false);
   const [form,setForm] = useState(initialForm);
   const [query,setQuery] = useState('');
   const [results,setResults] = useState([]);
@@ -1362,13 +1363,13 @@ async function findBarcode(barcode) {
         </div>
       </section>
     ) : <>
-      <nav className="jf-nav">
-        <button className={tab==='diary'?'active':''} onClick={()=>setTab('diary')}>{t.diary}</button>
-        <button className={tab==='search'?'active':''} onClick={()=>setTab('search')}>{t.search}</button>
-        <button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')}>⭐ {t.favorites}</button>
-        <button className={tab==='water'?'active':''} onClick={()=>setTab('water')}>{t.water}</button>
-        <button className={tab==='calendar'?'active':''} onClick={()=>setTab('calendar')}>{t.calendar}</button>
-        <button className={tab==='statistics'?'active':''} onClick={()=>setTab('statistics')}>{t.statistics}</button>
+      <nav className="jf-nav jf-bottom-nav" aria-label={lang==='ru'?'Основная навигация':'Main navigation'}>
+        <button className={tab==='diary'?'active':''} onClick={()=>setTab('diary')} aria-label={t.diary}><span className="jf-nav-icon">⌂</span><small>{t.diary}</small></button>
+        <button className={tab==='search'?'active':''} onClick={()=>setTab('search')} aria-label={t.search}><span className="jf-nav-icon">⌕</span><small>{lang==='ru'?'Поиск':'Search'}</small></button>
+        <button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')} aria-label={t.favorites}><span className="jf-nav-icon">☆</span><small>{lang==='ru'?'Избранное':'Saved'}</small></button>
+        <button className={tab==='water'?'active':''} onClick={()=>setTab('water')} aria-label={t.water}><span className="jf-nav-icon">◉</span><small>{t.water}</small></button>
+        <button className={tab==='calendar'?'active':''} onClick={()=>setTab('calendar')} aria-label={t.calendar}><span className="jf-nav-icon">▦</span><small>{lang==='ru'?'Дни':'Days'}</small></button>
+        <button className={tab==='statistics'?'active':''} onClick={()=>setTab('statistics')} aria-label={t.statistics}><span className="jf-nav-icon">▥</span><small>{lang==='ru'?'Стат.':'Stats'}</small></button>
       </nav>
 
       {tab==='calendar' && <section className="panel">
@@ -1434,11 +1435,24 @@ async function findBarcode(barcode) {
           <p className="muted" style={{marginBottom:0}}>{Object.values(mealRoutine[date]||{}).filter(Boolean).length} / 3 — {t.mealProgress}</p>
         </section>
 
-        <section className="summary">
-          <div><span>{t.kcal}</span><strong>{Math.round(totals.kcal)}</strong><small>kcal</small></div>
-          <div><span>{t.protein}</span><strong>{totals.protein.toFixed(1)}</strong><small>g</small></div>
-          <div><span>{t.carbs}</span><strong>{totals.carbs.toFixed(1)}</strong><small>g</small></div>
-          <div><span>{t.fat}</span><strong>{totals.fat.toFixed(1)}</strong><small>g</small></div>
+        <section className="jf-dashboard">
+          <div className="jf-calorie-card">
+            <div className="jf-calorie-ring" role="img" aria-label={Math.round(totals.kcal)+' kcal '+(lang==='ru'?'за день':'today')}>
+              <svg viewBox="0 0 150 150" aria-hidden="true"><circle className="jf-ring-track" cx="75" cy="75" r="64"/><circle className="jf-ring-value" cx="75" cy="75" r="64"/></svg>
+              <div className="jf-ring-center"><strong>{Math.round(totals.kcal).toLocaleString()}</strong><span>kcal</span></div>
+            </div>
+            <div className="jf-calorie-copy"><span>{lang==='ru'?'СЪЕДЕНО ЗА ДЕНЬ':'CONSUMED TODAY'}</span><b>{t.total}</b><small>{lang==='ru'?'Данные из добавленных записей':'Based on your diary entries'}</small></div>
+          </div>
+          <div className="jf-macro-dashboard">
+            {[
+              {key:'protein',name:t.protein,value:totals.protein,color:'protein'},
+              {key:'carbs',name:t.carbs,value:totals.carbs,color:'carbs'},
+              {key:'fat',name:t.fat,value:totals.fat,color:'fat'}
+            ].map(item=><div className={'jf-dash-macro '+item.color} key={item.key}>
+              <div><b>{item.name}</b><strong>{item.value.toFixed(1)} <small>g</small></strong></div>
+              <div className="jf-dash-track"><i style={{width:(Math.max(0,Math.min(100,(totals.protein+totals.carbs+totals.fat)?item.value/Math.max(totals.protein,totals.carbs,totals.fat,1)*100:0))+'%')}} /></div>
+            </div>)}
+          </div>
         </section>
 
         <section className="panel jf-manual-panel">
@@ -1898,6 +1912,12 @@ async function findBarcode(barcode) {
       </section>
     </div>}
 
+    {quickMenuOpen && <div className="jf-fab-menu">
+      <button type="button" onClick={()=>{setTab('search');setQuickMenuOpen(false);}}><span>⌕</span>{lang==='ru'?'Найти продукт':'Search food'}</button>
+      <button type="button" onClick={()=>{setTab('search');setQuickMenuOpen(false);}}><span>▧</span>{lang==='ru'?'Добавить по фото':'Add from photo'}</button>
+      <button type="button" onClick={()=>{setTab('search');setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);setQuickMenuOpen(false);}}><span>▥</span>{lang==='ru'?'Сканировать штрихкод':'Scan barcode'}</button>
+    </div>}
+    {session && <button type="button" className={'jf-fab '+(quickMenuOpen?'is-open':'')} onClick={()=>setQuickMenuOpen(v=>!v)} aria-label={lang==='ru'?'Добавить':'Add'}>{quickMenuOpen?'×':'＋'}</button>}
     {message && <p className="message">{message}</p>}
     <footer>JURAFIT · NUTRITION & WELLBEING</footer>
   </main>;
