@@ -108,6 +108,7 @@ async function recognizeFoodPhoto(file) {
 const translations = {
   ru:{
     tagline:'ТВОЙ ДНЕВНИК ПИТАНИЯ',
+    installApp:'Установить приложение', installIosHint:'Нажми «Поделиться» в Safari, затем «На экран Домой».', installManualHint:'Открой меню браузера и выбери «Установить приложение» или «Добавить на главный экран».',
     today:'Сегодня', diary:'Дневник', search:'Поиск продуктов',
     mealRoutine:'Регулярность питания', mealRoutineHint:'Отмечай приёмы пищи в течение дня — без оценок и ограничений.', mealDone:'Отмечено', mealProgress:'Приёмов пищи отмечено',
     calendar:'Календарь', calendarHint:'Нажми на день, чтобы открыть дневник.', monthFood:'Записи о еде', monthWater:'Вода', monthMeals:'Приёмы пищи', noActivity:'Нет отметок',
@@ -189,6 +190,7 @@ const translations = {
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
+    installApp:'Install app', installIosHint:'Tap Share in Safari, then choose “Add to Home Screen”.', installManualHint:'Open your browser menu and choose “Install app” or “Add to Home Screen”.',
     today:'Today', diary:'Diary', search:'Food search',
     mealRoutine:'Meal routine', mealRoutineHint:'Tick meals as you have them — no scores or restrictions.', mealDone:'Done', mealProgress:'Meals checked',
     calendar:'Calendar', calendarHint:'Tap a day to open its diary.', monthFood:'Food entries', monthWater:'Water', monthMeals:'Meals', noActivity:'No activity',
@@ -350,6 +352,9 @@ async function findBarcode(barcode) {
 } export default function App() {
   const [lang,setLang] = useState('ru');
   const t = translations[lang];
+  const [installPrompt,setInstallPrompt] = useState(null);
+  const [installMessage,setInstallMessage] = useState('');
+  const [appInstalled,setAppInstalled] = useState(false);
 
   const [session,setSession] = useState(null);
   const [email,setEmail] = useState('');
@@ -408,6 +413,38 @@ async function findBarcode(barcode) {
       return {};
     }
   });
+
+  useEffect(()=>{
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    setAppInstalled(standalone);
+    const onBeforeInstall = event=>{
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const onInstalled = ()=>{
+      setAppInstalled(true);
+      setInstallPrompt(null);
+      setInstallMessage(lang==='ru'?'JURAFIT установлен!':'JURAFIT is installed!');
+    };
+    window.addEventListener('beforeinstallprompt',onBeforeInstall);
+    window.addEventListener('appinstalled',onInstalled);
+    return ()=>{
+      window.removeEventListener('beforeinstallprompt',onBeforeInstall);
+      window.removeEventListener('appinstalled',onInstalled);
+    };
+  },[lang]);
+
+  async function handleInstallApp() {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice?.outcome === 'accepted') setInstallMessage(lang==='ru'?'Установка запущена.':'Installation started.');
+      setInstallPrompt(null);
+      return;
+    }
+    const isAppleMobile = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    setInstallMessage(isAppleMobile ? t.installIosHint : t.installManualHint);
+  }
 
   useEffect(()=>{
     localStorage.setItem('jurafit-meal-routine',JSON.stringify(mealRoutine));
@@ -1287,6 +1324,9 @@ async function findBarcode(barcode) {
       </div>
 
       <div className="actions">
+        {!appInstalled && <button className="ghost" type="button" onClick={handleInstallApp}>
+          ⬇ {t.installApp}
+        </button>}
         <button className="lang" onClick={()=>setLang(lang==='ru'?'en':'ru')}>
           {lang.toUpperCase()}
         </button>
@@ -1296,6 +1336,7 @@ async function findBarcode(barcode) {
         </button>}
       </div>
     </header>
+    {installMessage && <p className="message" role="status">{installMessage}</p>}
 
     {!session ? (
       <section className="panel auth">
