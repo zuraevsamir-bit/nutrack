@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#101112"/>
-  <path d="M256 76c-62 0-112 50-112 112 0 92 112 248 112 248s112-156 112-248c0-62-50-112-112-112Z" fill="#9BE36D"/>
-  <path d="M256 150v190M194 245h124" stroke="#101112" stroke-width="28" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#203b28"/><stop offset="1" stop-color="#090d0b"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d2ff9a"/><stop offset="1" stop-color="#83dc54"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="174" fill="#a3f36b" opacity=".09"/>
+  <path d="M256 92c-83 0-150 67-150 150 0 111 150 220 150 220s150-109 150-220c0-83-67-150-150-150Z" fill="url(#leaf)"/>
+  <path d="M256 178v198M191 274h130" stroke="#10180f" stroke-width="29" stroke-linecap="round"/>
+  <path d="M256 125c-26 41-39 79-39 114 0 39 15 70 39 93 24-23 39-54 39-93 0-35-13-73-39-114Z" fill="#10180f" opacity=".10"/>
 </svg>
