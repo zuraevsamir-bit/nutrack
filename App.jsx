@@ -73,7 +73,7 @@ const translations = {
     favoriteRemoved:'Продукт удалён из избранного',
     alreadyFavorite:'Этот продукт уже в избранном',
     add:'Добавить продукт', food:'Название продукта',
-    grams:'Количество, г', kcal:'Калории',
+    grams:'Количество, г', kcal:'Калории', per100:'на 100 г',
     protein:'Белки', carbs:'Углеводы', fat:'Жиры',
     save:'Сохранить', delete:'Удалить',
     edit:'Изменить', cancel:'Отмена',
@@ -148,7 +148,7 @@ const translations = {
     favoriteRemoved:'Food removed from favorites',
     alreadyFavorite:'This food is already in favorites',
     add:'Add food', food:'Food name',
-    grams:'Amount, g', kcal:'Calories',
+    grams:'Amount, g', kcal:'Calories', per100:'per 100 g',
     protein:'Protein', carbs:'Carbs', fat:'Fat',
     save:'Save', delete:'Delete',
     edit:'Edit', cancel:'Cancel',
@@ -1151,7 +1151,7 @@ async function findBarcode(barcode) {
             <div className="fields">
               {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
                 <label key={key}>
-                  {[t.grams,t.kcal,t.protein,t.carbs,t.fat][i]}
+                  {[t.grams,`${t.kcal} (${t.per100})`,`${t.protein} (${t.per100})`,`${t.carbs} (${t.per100})`,`${t.fat} (${t.per100})`][i]}
                   <input type="number" min="0" step="0.1" required={i===0} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})} />
                 </label>
               )}
