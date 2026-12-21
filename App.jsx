@@ -368,6 +368,7 @@ async function findBarcode(barcode) {
     try { return JSON.parse(localStorage.getItem('jurafit-meal-templates') || '[]'); }
     catch { return []; }
   });
+  const [templatesSync,setTemplatesSync] = useState('local');
   const [date,setDate] = useState(today);
   const [calendarMonth,setCalendarMonth] = useState(()=>today().slice(0,7));
   const [calendarFood,setCalendarFood] = useState([]);
@@ -470,6 +471,46 @@ async function findBarcode(barcode) {
 
     return ()=>listener.subscription.unsubscribe();
   },[]);
+
+  useEffect(()=>{
+    const userId=session?.user?.id;
+    if (!userId || !supabase) {
+      setTemplatesSync('local');
+      return;
+    }
+    let cancelled=false;
+    async function syncTemplates() {
+      setTemplatesSync('syncing');
+      const {data:{user},error:userError}=await supabase.auth.getUser();
+      if (cancelled) return;
+      if (userError || !user) {
+        setTemplatesSync('error');
+        return;
+      }
+      const remote=Array.isArray(user.user_metadata?.jurafit_meal_templates)
+        ? user.user_metadata.jurafit_meal_templates : [];
+      const local=(()=>{try{return JSON.parse(localStorage.getItem('jurafit-meal-templates') || '[]')}catch{return []}})();
+      const byId=new Map();
+      [...remote,...local].forEach(item=>byId.set(String(item.id),item));
+      const merged=Array.from(byId.values()).slice(0,30);
+      if (merged.length!==remote.length) {
+        const {error}=await supabase.auth.updateUser({data:{jurafit_meal_templates:merged}});
+        if (cancelled) return;
+        if (error) {
+          setTemplatesSync('error');
+          setMealTemplates(merged);
+          localStorage.setItem('jurafit-meal-templates',JSON.stringify(merged));
+          return;
+        }
+      }
+      if (cancelled) return;
+      setMealTemplates(merged);
+      localStorage.setItem('jurafit-meal-templates',JSON.stringify(merged));
+      setTemplatesSync('synced');
+    }
+    syncTemplates();
+    return ()=>{cancelled=true};
+  },[session?.user?.id]);
 
   useEffect(()=>{
     return ()=>{
@@ -628,7 +669,7 @@ async function findBarcode(barcode) {
     setHistoryBusy(false);
   }
 
-  function saveMealTemplate(items) {
+  async function saveMealTemplate(items) {
     if (!items?.length) return;
     const suggested=(t[items[0].meal_type] || t.snack)+' '+new Date(items[0].consumed_at).toLocaleDateString(lang==='ru'?'ru-RU':'en-US');
     const name=window.prompt(lang==='ru'?'Название шаблона:':'Template name:',suggested);
@@ -637,12 +678,19 @@ async function findBarcode(barcode) {
       food_name:item.food_name,amount_g:Number(item.amount_g ?? 100),energy_kcal:item.energy_kcal,
       protein_g:item.protein_g,carbs_g:item.carbs_g,fat_g:item.fat_g
     }))};
-    setMealTemplates(current=>{
-      const next=[template,...current].slice(0,30);
-      localStorage.setItem('jurafit-meal-templates',JSON.stringify(next));
-      return next;
-    });
-    setMessage(lang==='ru'?'Шаблон сохранён':'Template saved');
+    const next=[template,...mealTemplates].slice(0,30);
+    setMealTemplates(next);
+    localStorage.setItem('jurafit-meal-templates',JSON.stringify(next));
+    if (session?.user && supabase) {
+      setTemplatesSync('syncing');
+      const {error}=await supabase.auth.updateUser({data:{jurafit_meal_templates:next}});
+      setTemplatesSync(error?'error':'synced');
+      setMessage(error
+        ? (lang==='ru'?'Шаблон сохранён на этом устройстве, но не синхронизирован: ':'Saved locally, but cloud sync failed: ')+error.message
+        : (lang==='ru'?'Шаблон сохранён и синхронизирован':'Template saved and synced'));
+    } else {
+      setMessage(lang==='ru'?'Шаблон сохранён на этом устройстве':'Template saved on this device');
+    }
   }
 
   async function applyMealTemplate(template) {
@@ -660,12 +708,16 @@ async function findBarcode(barcode) {
     setBusy(false);
   }
 
-  function deleteMealTemplate(id) {
-    setMealTemplates(current=>{
-      const next=current.filter(item=>item.id!==id);
-      localStorage.setItem('jurafit-meal-templates',JSON.stringify(next));
-      return next;
-    });
+  async function deleteMealTemplate(id) {
+    const next=mealTemplates.filter(item=>item.id!==id);
+    setMealTemplates(next);
+    localStorage.setItem('jurafit-meal-templates',JSON.stringify(next));
+    if (session?.user && supabase) {
+      setTemplatesSync('syncing');
+      const {error}=await supabase.auth.updateUser({data:{jurafit_meal_templates:next}});
+      setTemplatesSync(error?'error':'synced');
+      if (error) setMessage((lang==='ru'?'Удалено на этом устройстве, но синхронизация не удалась: ':'Deleted locally, but sync failed: ')+error.message);
+    }
   }
 
   async function copyMealToDate(items) {
@@ -1590,6 +1642,7 @@ async function findBarcode(barcode) {
 
         <section className="panel jf-templates-panel">
           <div className="jf-templates-heading"><div><h3>{lang==='ru'?'Мои шаблоны питания':'My meal templates'}</h3><p className="muted">{lang==='ru'?'Сохраняй готовые приёмы и добавляй их одним нажатием':'Save meals and add them in one tap'}</p></div><span>☆</span></div>
+          <p className="muted jf-templates-sync-note">{templatesSync==='syncing'?(lang==='ru'?'Синхронизация с аккаунтом…':'Syncing with account…'):templatesSync==='synced'?(lang==='ru'?'✓ Шаблоны синхронизированы с аккаунтом':'✓ Templates synced with account'):templatesSync==='error'?(lang==='ru'?'Не удалось синхронизировать. Шаблоны пока сохранены на устройстве.':'Sync failed. Templates remain on this device.'):(lang==='ru'?'Войдите в аккаунт, чтобы синхронизировать шаблоны между устройствами.':'Sign in to sync templates across devices.')}</p>
           {mealTemplates.length ? <div className="jf-templates-list">
             {mealTemplates.map(template=><article className="jf-template-item" key={template.id}>
               <div><b>{template.name}</b><small>{t[template.meal_type] || t.snack} · {template.items.length} {lang==='ru'?'блюд':'foods'} · {Math.round(template.items.reduce((sum,item)=>sum+Number(item.energy_kcal||0),0))} kcal</small></div>
@@ -1599,7 +1652,7 @@ async function findBarcode(barcode) {
               </div>
             </article>)}
           </div> : <p className="muted">{lang==='ru'?'Пока нет шаблонов. Сохрани приём пищи из истории.':'No templates yet. Save a meal from your history.'}</p>}
-          <p className="muted jf-history-foot">{lang==='ru'?'Шаблоны хранятся на этом устройстве в браузере.':'Templates are stored locally in this browser on this device.'}</p>
+          <p className="muted jf-history-foot">{lang==='ru'?'Шаблоны связаны с аккаунтом; локальная копия помогает открыть их быстрее.':'Templates are linked to your account; a local copy helps load them faster.'}</p>
         </section>
 
         <section className="jf-quick-actions">
