@@ -624,6 +624,18 @@ async function findBarcode(barcode) {
     setHistoryBusy(false);
   }
 
+  async function deleteHistoryEntry(item) {
+    if (!session?.user || !window.confirm(lang==='ru'?'Удалить эту запись?':'Delete this entry?')) return;
+    const {error} = await supabase.from('food_entries').delete().eq('id',item.id).eq('user_id',session.user.id);
+    if (error) setMessage(error.message);
+    else {
+      setHistoryEntries(current=>current.filter(entry=>entry.id!==item.id));
+      if (item.consumed_at?.slice(0,10)===date) await loadEntries(session.user.id,date);
+      await loadStats(session.user.id,period);
+      setMessage(lang==='ru'?'Запись удалена':'Entry deleted');
+    }
+  }
+
   async function loadFavorites(userId) {
     setFavoritesBusy(true);
 
@@ -953,6 +965,7 @@ async function findBarcode(barcode) {
       setMessage('✓ '+t.saved);
       await loadEntries(session.user.id,date);
       await loadStats(session.user.id,period);
+      if (historyOpen) await loadHistory(session.user.id);
     }
 
     setEditBusy(false);
@@ -1491,6 +1504,7 @@ async function findBarcode(barcode) {
                     <div className="jf-history-actions">
                       <button type="button" className="secondary" onClick={()=>addFavoriteToDiary(item)} title={lang==='ru'?'Добавить в выбранный день':'Add to selected day'}>＋</button>
                       <button type="button" className="secondary" onClick={()=>openEdit(item)}>{t.edit}</button>
+                      <button type="button" className="delete" onClick={()=>deleteHistoryEntry(item)}>{t.delete}</button>
                     </div>
                   </article>;
                 })}
