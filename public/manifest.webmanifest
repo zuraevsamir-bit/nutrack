@@ -1,0 +1,20 @@
+{
+  "name": "JURAFIT — дневник питания",
+  "short_name": "JURAFIT",
+  "description": "Бесплатный дневник питания, калорий и воды",
+  "start_url": "/nutrack/",
+  "scope": "/nutrack/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101112",
+  "theme_color": "#101112",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/nutrack/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
