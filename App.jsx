@@ -41,26 +41,6 @@ const unscaleNutrition = (value,amount) => {
 let foodClassifierPromise = null;
 
 async function recognizeFoodPhoto(file) {
-  if (supabase) {
-    try {
-      const imageData = await new Promise((resolve,reject)=>{
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
-        reader.onerror = () => reject(new Error('Could not read image'));
-        reader.readAsDataURL(file);
-      });
-      const {data,error} = await supabase.functions.invoke('recognize-food',{
-        body:{imageBase64:imageData,mimeType:file.type}
-      });
-      if (!error && Array.isArray(data?.predictions) && data.predictions.length) {
-        return {predictions:data.predictions,enhanced:true};
-      }
-      if (error) console.warn('AI recognition service is not ready:',error.message);
-    } catch (error) {
-      console.warn('AI recognition fallback:',error);
-    }
-  }
-
   if (!foodClassifierPromise) {
     foodClassifierPromise = pipeline(
       'image-classification',
@@ -72,7 +52,7 @@ async function recognizeFoodPhoto(file) {
   const classifier = await foodClassifierPromise;
   const imageUrl = URL.createObjectURL(file);
   try {
-    return {predictions:await classifier(imageUrl,{top_k:5}),enhanced:false};
+    return await classifier(imageUrl,{top_k:5});
   } finally {
     URL.revokeObjectURL(imageUrl);
   }
@@ -154,7 +134,6 @@ const translations = {
     photoResults:'Возможные варианты',
     photoNote:'ИИ определяет название блюда по фото, а калории и БЖУ подбираются отдельно из базы продуктов на 100 г. Это приблизительные данные — обязательно проверь их перед сохранением.',
     photoError:'Не удалось распознать фото. Попробуй другое изображение.',
-    photoFallback:'Серверный ИИ пока не подключён — используется базовое распознавание.',
     photoSelected:'Название и примерные КБЖУ перенесены в форму. Проверь данные и укажи вес.',
     photoSelectedNoNutrition:'Название перенесено в форму. Данные КБЖУ не найдены — заполни их вручную.',
     photoCorrectTitle:'Не угадал блюдо? Исправь название', photoCorrectHint:'Введи правильное название и найди КБЖУ в базе.', photoCorrectSearch:'Найти продукт', photoCorrectEmpty:'По этому названию ничего не найдено.', photoCorrectLoading:'Ищем продукт...'
@@ -234,7 +213,7 @@ const translations = {
     photoResults:'Possible matches',
     photoNote:'AI identifies the food from the photo; calories and macros are matched separately from the food database per 100 g. These are estimates — check them before saving.',
     photoError:'Could not recognize this photo. Try another image.',
-    photoFallback:'Advanced AI is not connected yet — using basic recognition.'
+    photoFallback:'Advanced AI is not connected yet — using basic recognition.',
     photoSelected:'Food name and estimated macros added. Check them and set the amount.',
     photoSelectedNoNutrition:'Food name added. Nutrition data was not found — enter it manually.',
     photoCorrectTitle:'Wrong food label? Correct it', photoCorrectHint:'Enter the correct name and find nutrition data in the database.', photoCorrectSearch:'Find food', photoCorrectEmpty:'No foods found for this name.', photoCorrectLoading:'Searching...'
@@ -417,8 +396,7 @@ async function findBarcode(barcode) {
     setPhotoCorrection('');
 
     try {
-      const recognition = await recognizeFoodPhoto(photoFile);
-      const predictions = recognition.predictions;
+      const predictions = await recognizeFoodPhoto(photoFile);
       const enriched = await Promise.all((predictions || []).map(async prediction=>{
         const name = String(prediction.label || '')
           .replace(/_/g,' ')
@@ -436,7 +414,7 @@ async function findBarcode(barcode) {
       }));
       setPhotoResults(enriched);
       setPhotoCorrection(enriched[0]?.displayName || '');
-      setPhotoMessage(enriched.length && !recognition.enhanced ? t.photoFallback : '');
+      setPhotoMessage('');
       if (!enriched.length) setPhotoMessage(t.photoError);
     } catch (error) {
       console.error('Photo recognition error:',error);
