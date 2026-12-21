@@ -136,7 +136,8 @@ const translations = {
     photoNote:'ИИ определяет название блюда по фото, а калории и БЖУ подбираются отдельно из базы продуктов на 100 г. Это приблизительные данные — обязательно проверь их перед сохранением.',
     photoError:'Не удалось распознать фото. Попробуй другое изображение.',
     photoSelected:'Название и примерные КБЖУ перенесены в форму. Проверь данные и укажи вес.',
-    photoSelectedNoNutrition:'Название перенесено в форму. Данные КБЖУ не найдены — заполни их вручную.'
+    photoSelectedNoNutrition:'Название перенесено в форму. Данные КБЖУ не найдены — заполни их вручную.',
+    photoCorrectTitle:'Не угадал блюдо? Исправь название', photoCorrectHint:'Введи правильное название и найди КБЖУ в базе.', photoCorrectSearch:'Найти продукт', photoCorrectEmpty:'По этому названию ничего не найдено.', photoCorrectLoading:'Ищем продукт...'
   },
   en:{
     tagline:'YOUR NUTRITION JOURNAL',
@@ -214,7 +215,8 @@ const translations = {
     photoNote:'AI identifies the food from the photo; calories and macros are matched separately from the food database per 100 g. These are estimates — check them before saving.',
     photoError:'Could not recognize this photo. Try another image.',
     photoSelected:'Food name and estimated macros added. Check them and set the amount.',
-    photoSelectedNoNutrition:'Food name added. Nutrition data was not found — enter it manually.'
+    photoSelectedNoNutrition:'Food name added. Nutrition data was not found — enter it manually.',
+    photoCorrectTitle:'Wrong food label? Correct it', photoCorrectHint:'Enter the correct name and find nutrition data in the database.', photoCorrectSearch:'Find food', photoCorrectEmpty:'No foods found for this name.', photoCorrectLoading:'Searching...'
   }
 };
 
@@ -336,6 +338,9 @@ async function findBarcode(barcode) {
   const [photoResults,setPhotoResults] = useState([]);
   const [photoBusy,setPhotoBusy] = useState(false);
   const [photoMessage,setPhotoMessage] = useState('');
+  const [photoCorrection,setPhotoCorrection] = useState('');
+  const [photoCorrectionResults,setPhotoCorrectionResults] = useState([]);
+  const [photoCorrectionBusy,setPhotoCorrectionBusy] = useState(false);
 
   useEffect(()=>{
     if (!supabase) return;
@@ -385,6 +390,8 @@ async function findBarcode(barcode) {
     setPhotoBusy(true);
     setPhotoMessage(t.photoLoading);
     setPhotoResults([]);
+    setPhotoCorrectionResults([]);
+    setPhotoCorrection('');
 
     try {
       const predictions = await recognizeFoodPhoto(photoFile);
@@ -404,6 +411,7 @@ async function findBarcode(barcode) {
         }
       }));
       setPhotoResults(enriched);
+      setPhotoCorrection(enriched[0]?.displayName || '');
       setPhotoMessage('');
       if (!enriched.length) setPhotoMessage(t.photoError);
     } catch (error) {
@@ -411,6 +419,19 @@ async function findBarcode(barcode) {
       setPhotoMessage(t.photoError);
     } finally {
       setPhotoBusy(false);
+    }
+  }
+
+  async function searchCorrectedPhotoFood() {
+    if (!photoCorrection.trim() || photoCorrectionBusy) return;
+    setPhotoCorrectionBusy(true);
+    setPhotoCorrectionResults([]);
+    try {
+      setPhotoCorrectionResults(await findFoods(photoCorrection));
+    } catch {
+      setPhotoMessage(t.photoError);
+    } finally {
+      setPhotoCorrectionBusy(false);
     }
   }
 
@@ -1441,6 +1462,20 @@ async function findBarcode(barcode) {
               </button>
             </div>)}
           </>}
+
+          {photoResults.length>0 && <div style={{marginTop:'18px',paddingTop:'16px',borderTop:'1px solid var(--border)'}}>
+            <h3>{t.photoCorrectTitle}</h3>
+            <p className="muted">{t.photoCorrectHint}</p>
+            <div className="search-row">
+              <input value={photoCorrection} onChange={e=>{setPhotoCorrection(e.target.value);setPhotoCorrectionResults([]);}} onKeyDown={e=>e.key==='Enter' && searchCorrectedPhotoFood()} placeholder={t.food} />
+              <button type="button" disabled={photoCorrectionBusy || !photoCorrection.trim()} onClick={searchCorrectedPhotoFood}>{photoCorrectionBusy?t.photoCorrectLoading:t.photoCorrectSearch}</button>
+            </div>
+            {photoCorrectionResults.map((food,index)=><div className="entry" key={index}>
+              <div style={{minWidth:0,flex:1}}><b>{food.name}</b><small>{food.kcal ?? '—'} kcal · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'} на 100 г</small></div>
+              <button type="button" onClick={()=>selectFood(food)}>{t.addFound}</button>
+            </div>)}
+            {photoCorrectionResults.length===0 && photoCorrection.trim() && !photoCorrectionBusy && <p className="muted">{t.photoCorrectEmpty}</p>}
+          </div>}
 
           <p className="muted" style={{fontSize:'12px',marginTop:'12px'}}>
             {t.photoNote}
