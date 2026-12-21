@@ -364,6 +364,10 @@ async function findBarcode(barcode) {
   const [historyQuery,setHistoryQuery] = useState('');
   const [historyBusy,setHistoryBusy] = useState(false);
   const [historyOpen,setHistoryOpen] = useState(false);
+  const [mealTemplates,setMealTemplates] = useState(()=>{
+    try { return JSON.parse(localStorage.getItem('jurafit-meal-templates') || '[]'); }
+    catch { return []; }
+  });
   const [date,setDate] = useState(today);
   const [calendarMonth,setCalendarMonth] = useState(()=>today().slice(0,7));
   const [calendarFood,setCalendarFood] = useState([]);
@@ -622,6 +626,46 @@ async function findBarcode(barcode) {
     if (error) setMessage(error.message);
     else setHistoryEntries(data || []);
     setHistoryBusy(false);
+  }
+
+  function saveMealTemplate(items) {
+    if (!items?.length) return;
+    const suggested=(t[items[0].meal_type] || t.snack)+' '+new Date(items[0].consumed_at).toLocaleDateString(lang==='ru'?'ru-RU':'en-US');
+    const name=window.prompt(lang==='ru'?'Название шаблона:':'Template name:',suggested);
+    if (!name?.trim()) return;
+    const template={id:Date.now(),name:name.trim(),meal_type:items[0].meal_type || 'snack',items:items.map(item=>({
+      food_name:item.food_name,amount_g:Number(item.amount_g ?? 100),energy_kcal:item.energy_kcal,
+      protein_g:item.protein_g,carbs_g:item.carbs_g,fat_g:item.fat_g
+    }))};
+    setMealTemplates(current=>{
+      const next=[template,...current].slice(0,30);
+      localStorage.setItem('jurafit-meal-templates',JSON.stringify(next));
+      return next;
+    });
+    setMessage(lang==='ru'?'Шаблон сохранён':'Template saved');
+  }
+
+  async function applyMealTemplate(template) {
+    if (!session?.user || !template?.items?.length) return;
+    setBusy(true);
+    const payload=template.items.map(item=>({...item,user_id:session.user.id,meal_type:template.meal_type || 'snack',consumed_at:new Date(date+'T12:00:00').toISOString()}));
+    const {error}=await supabase.from('food_entries').insert(payload);
+    if(error) setMessage(error.message);
+    else {
+      setMessage(lang==='ru'?'✓ Шаблон добавлен в дневник':'✓ Template added to diary');
+      await loadEntries(session.user.id,date);
+      await loadStats(session.user.id,period);
+      await loadHistory(session.user.id);
+    }
+    setBusy(false);
+  }
+
+  function deleteMealTemplate(id) {
+    setMealTemplates(current=>{
+      const next=current.filter(item=>item.id!==id);
+      localStorage.setItem('jurafit-meal-templates',JSON.stringify(next));
+      return next;
+    });
   }
 
   async function copyMealToDate(items) {
@@ -1509,7 +1553,6 @@ async function findBarcode(barcode) {
             />
             {historyBusy ? <p className="muted">{t.loading}</p> : (() => {
               const term=historyQuery.trim().toLocaleLowerCase();
-              const term=historyQuery.trim().toLocaleLowerCase();
               const grouped=new Map();
               historyEntries.forEach(item=>{
                 const key=item.consumed_at?.slice(0,10)+'|'+(item.meal_type || 'snack');
@@ -1525,6 +1568,7 @@ async function findBarcode(barcode) {
                     <div className="jf-history-group-head">
                       <div><b>{t[group.meal] || t.snack}</b><small>{dateLabel} · {group.items.length} {lang==='ru'?'поз.':'items'}</small></div>
                       <button type="button" className="secondary jf-copy-meal" disabled={busy} onClick={()=>copyMealToDate(group.items)}>⧉ {lang==='ru'?'Копировать приём':'Copy meal'}</button>
+                      <button type="button" className="secondary jf-copy-meal" onClick={()=>saveMealTemplate(group.items)}>☆ {lang==='ru'?'В шаблоны':'Save template'}</button>
                     </div>
                     {visibleItems.map(item=><article className="jf-history-item" key={item.id}>
                       <div className="jf-history-info"><b>{item.food_name}</b>
@@ -1542,6 +1586,20 @@ async function findBarcode(barcode) {
             })()}
             <p className="muted jf-history-foot">{lang==='ru'?'Показаны последние 500 записей. Повторное добавление перенесёт блюдо в выбранную дату дневника.':'Showing the latest 500 entries. Re-adding copies the meal to the selected diary date.'}</p>
           </>}
+        </section>
+
+        <section className="panel jf-templates-panel">
+          <div className="jf-templates-heading"><div><h3>{lang==='ru'?'Мои шаблоны питания':'My meal templates'}</h3><p className="muted">{lang==='ru'?'Сохраняй готовые приёмы и добавляй их одним нажатием':'Save meals and add them in one tap'}</p></div><span>☆</span></div>
+          {mealTemplates.length ? <div className="jf-templates-list">
+            {mealTemplates.map(template=><article className="jf-template-item" key={template.id}>
+              <div><b>{template.name}</b><small>{t[template.meal_type] || t.snack} · {template.items.length} {lang==='ru'?'блюд':'foods'} · {Math.round(template.items.reduce((sum,item)=>sum+Number(item.energy_kcal||0),0))} kcal</small></div>
+              <div className="jf-template-actions">
+                <button type="button" disabled={busy} onClick={()=>applyMealTemplate(template)}>{lang==='ru'?'Добавить':'Add'}</button>
+                <button type="button" className="delete" onClick={()=>deleteMealTemplate(template.id)}>{t.delete}</button>
+              </div>
+            </article>)}
+          </div> : <p className="muted">{lang==='ru'?'Пока нет шаблонов. Сохрани приём пищи из истории.':'No templates yet. Save a meal from your history.'}</p>}
+          <p className="muted jf-history-foot">{lang==='ru'?'Шаблоны хранятся на этом устройстве в браузере.':'Templates are stored locally in this browser on this device.'}</p>
         </section>
 
         <section className="jf-quick-actions">
