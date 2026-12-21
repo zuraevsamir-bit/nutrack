@@ -341,6 +341,7 @@ async function findBarcode(barcode) {
   const [photoCorrection,setPhotoCorrection] = useState('');
   const [photoCorrectionResults,setPhotoCorrectionResults] = useState([]);
   const [photoCorrectionBusy,setPhotoCorrectionBusy] = useState(false);
+  const [photoCorrectionSearched,setPhotoCorrectionSearched] = useState(false);
 
   useEffect(()=>{
     if (!supabase) return;
@@ -391,6 +392,7 @@ async function findBarcode(barcode) {
     setPhotoMessage(t.photoLoading);
     setPhotoResults([]);
     setPhotoCorrectionResults([]);
+    setPhotoCorrectionSearched(false);
     setPhotoCorrection('');
 
     try {
@@ -426,6 +428,7 @@ async function findBarcode(barcode) {
     if (!photoCorrection.trim() || photoCorrectionBusy) return;
     setPhotoCorrectionBusy(true);
     setPhotoCorrectionResults([]);
+    setPhotoCorrectionSearched(true);
     try {
       setPhotoCorrectionResults(await findFoods(photoCorrection));
     } catch {
@@ -1467,14 +1470,14 @@ async function findBarcode(barcode) {
             <h3>{t.photoCorrectTitle}</h3>
             <p className="muted">{t.photoCorrectHint}</p>
             <div className="search-row">
-              <input value={photoCorrection} onChange={e=>{setPhotoCorrection(e.target.value);setPhotoCorrectionResults([]);}} onKeyDown={e=>e.key==='Enter' && searchCorrectedPhotoFood()} placeholder={t.food} />
+              <input value={photoCorrection} onChange={e=>{setPhotoCorrection(e.target.value);setPhotoCorrectionResults([]);setPhotoCorrectionSearched(false);}} onKeyDown={e=>e.key==='Enter' && searchCorrectedPhotoFood()} placeholder={t.food} />
               <button type="button" disabled={photoCorrectionBusy || !photoCorrection.trim()} onClick={searchCorrectedPhotoFood}>{photoCorrectionBusy?t.photoCorrectLoading:t.photoCorrectSearch}</button>
             </div>
             {photoCorrectionResults.map((food,index)=><div className="entry" key={index}>
               <div style={{minWidth:0,flex:1}}><b>{food.name}</b><small>{food.kcal ?? '—'} kcal · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'} на 100 г</small></div>
               <button type="button" onClick={()=>selectFood(food)}>{t.addFound}</button>
             </div>)}
-            {photoCorrectionResults.length===0 && photoCorrection.trim() && !photoCorrectionBusy && <p className="muted">{t.photoCorrectEmpty}</p>}
+            {photoCorrectionSearched && photoCorrectionResults.length===0 && !photoCorrectionBusy && <p className="muted">{t.photoCorrectEmpty}</p>}
           </div>}
 
           <p className="muted" style={{fontSize:'12px',marginTop:'12px'}}>
