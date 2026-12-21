@@ -81,6 +81,7 @@ const translations = {
     login:'Войти', signup:'Регистрация', logout:'Выйти',
     noItems:'Записей пока нет',
     searchPlaceholder:'Например, банан...',
+    searchStart:'Введи название продукта и нажми «Найти».',
     searchButton:'Найти', loading:'Загрузка...',
     previous:'Назад', next:'Вперёд',
     chooseDate:'Выбрать дату', results:'Результаты поиска',
@@ -156,6 +157,7 @@ const translations = {
     login:'Sign in', signup:'Sign up', logout:'Sign out',
     noItems:'No entries yet',
     searchPlaceholder:'For example, banana...',
+    searchStart:'Enter a food name and press Search.',
     searchButton:'Search', loading:'Loading...',
     previous:'Previous', next:'Next',
     chooseDate:'Choose date', results:'Search results',
@@ -213,30 +215,55 @@ const translations = {
 };
 
 async function findFoods(query) {
-  if (!query.trim()) return [];
+  const term = query.trim();
+  if (!term) return [];
 
   const url =
     'https://world.openfoodfacts.org/cgi/search.pl?search_terms='+
-    encodeURIComponent(query)+
-    '&search_simple=1&action=process&json=1&page_size=15';
+    encodeURIComponent(term)+
+    '&search_simple=1&action=process&json=1&page_size=50&lc=ru&fields=product_name,product_name_ru,product_name_en,brands,nutriments';
 
   const response = await fetch(url);
   if (!response.ok) throw new Error('Search unavailable');
 
   const data = await response.json();
+  const normalize = value => String(value || '').trim().toLocaleLowerCase();
+  const seen = new Set();
 
   return (data.products || [])
-    .filter(p=>p.product_name && p.nutriments)
-    .map(p=>({
-      name:p.product_name,
-      brand:p.brands || '',
-      kcal:p.nutriments['energy-kcal_100g'] ?? null,
-      protein:p.nutriments.proteins_100g ?? null,
-      carbs:p.nutriments.carbohydrates_100g ?? null,
-      fat:p.nutriments.fat_100g ?? null
-    }));
+    .map(p=>{
+      const n = p.nutriments || {};
+      const name = p.product_name_ru || p.product_name || p.product_name_en || '';
+      const kcal = n['energy-kcal_100g'] ?? (
+        n.energy_100g != null ? Number(n.energy_100g)/4.184 : null
+      );
+      return {
+        name,
+        brand:p.brands || '',
+        kcal:kcal == null ? null : Number(kcal),
+        protein:n.proteins_100g == null ? null : Number(n.proteins_100g),
+        carbs:n.carbohydrates_100g == null ? null : Number(n.carbohydrates_100g),
+        fat:n.fat_100g == null ? null : Number(n.fat_100g)
+      };
+    })
+    .filter(food=>food.name && [food.kcal,food.protein,food.carbs,food.fat].some(v=>Number.isFinite(v)))
+    .filter(food=>{
+      const key = normalize(food.name)+'|'+normalize(food.brand);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map(food=>({
+      ...food,
+      _rank:
+        (normalize(food.name)===normalize(term) ? 100 : 0) +
+        (normalize(food.name).startsWith(normalize(term)) ? 30 : 0) +
+        [food.kcal,food.protein,food.carbs,food.fat].filter(Number.isFinite).length * 5
+    }))
+    .sort((a,b)=>b._rank-a._rank)
+    .slice(0,20)
+    .map(({_rank,...food})=>food);
 }
-
 async function findBarcode(barcode) {
   const response = await fetch(
     `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`
@@ -276,6 +303,7 @@ async function findBarcode(barcode) {
   const [form,setForm] = useState(initialForm);
   const [query,setQuery] = useState('');
   const [results,setResults] = useState([]);
+  const [searchDone,setSearchDone] = useState(false);
   const [busy,setBusy] = useState(false);
   const [statsBusy,setStatsBusy] = useState(false);
   const [message,setMessage] = useState('');
@@ -764,7 +792,9 @@ async function findBarcode(barcode) {
   }
 
   async function search() {
+    if (!query.trim()) return;
     setBusy(true);
+    setSearchDone(true);
     setMessage('');
 
     try {
@@ -1418,14 +1448,14 @@ async function findBarcode(barcode) {
 
         <section className="panel">
           <div className="search-row">
-            <input placeholder={t.searchPlaceholder} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter' && search()} />
+            <input placeholder={t.searchPlaceholder} value={query} onChange={e=>{setQuery(e.target.value);setResults([]);setSearchDone(false);}} onKeyDown={e=>e.key==='Enter' && search()} />
             <button disabled={busy || !query.trim()} onClick={search}>{busy?t.loading:t.searchButton}</button>
           </div>
 
           <p className="muted">Open Food Facts · Данные на 100 г. Проверяй информацию на упаковке.</p>
           <h3>{t.results}</h3>
 
-          {results.length===0 ? <p className="muted">{t.emptySearch}</p> :
+          {results.length===0 ? <p className="muted">{searchDone?t.emptySearch:t.searchStart}</p> :
             results.map((food,i)=><div className="entry" key={i}>
               <div>
                 <b>{food.name}</b>
