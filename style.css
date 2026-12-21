@@ -961,3 +961,16 @@ button:focus-visible,.jf-nav button:focus-visible {
   .jf-history-item { align-items:flex-start; }
   .jf-history-actions { flex-direction:column; }
 }
+
+
+/* Copy a complete meal from history */
+.jf-history-group { padding:12px 0 4px; border-bottom:1px solid #29332b; }
+.jf-history-group-head { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px; }
+.jf-history-group-head > div { display:grid;gap:4px; }
+.jf-history-group-head b { color:var(--jf-lime);font-size:13px; }
+.jf-history-group-head small { color:var(--jf-muted);font-size:10px; }
+.jf-history-group .jf-history-item { border-bottom:0;padding:10px 0; }
+.jf-copy-meal { flex-shrink:0;min-height:34px;padding:7px 10px;font-size:11px; }
+@media(max-width:390px) {
+  .jf-history-group-head { align-items:flex-start;flex-direction:column; }
+}
