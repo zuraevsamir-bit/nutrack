@@ -762,3 +762,141 @@ button:focus-visible,.jf-nav button:focus-visible {
   .jf-quick-actions { gap: 7px; }
   .jf-quick-actions button { min-height: 76px; border-radius: 16px; }
 }
+
+
+/* JURAFIT dashboard, fixed mobile navigation and quick-add menu */
+.jf-dashboard {
+  display: grid;
+  gap: 17px;
+  margin: 15px 0 20px;
+}
+.jf-calorie-card {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 20px;
+  border: 1px solid #3b4c35;
+  border-radius: 23px;
+  background: radial-gradient(circle at 15% 50%,rgba(197,255,85,.10),transparent 48%),linear-gradient(135deg,#1b241b,#111612);
+}
+.jf-calorie-ring {
+  position: relative;
+  flex: 0 0 142px;
+  width: 142px;
+  height: 142px;
+}
+.jf-calorie-ring svg { display:block;width:100%;height:100%;transform:rotate(-90deg); }
+.jf-calorie-ring circle { fill:none;stroke-width:8; }
+.jf-ring-track { stroke:#2b382d; }
+.jf-ring-value { stroke:var(--jf-lime);stroke-linecap:round;stroke-dasharray:402;stroke-dashoffset:0;filter:drop-shadow(0 0 5px rgba(197,255,85,.25)); }
+.jf-ring-center {
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.jf-ring-center strong { color:var(--jf-lime);font-size:30px;line-height:1;font-weight:900;letter-spacing:-1px; }
+.jf-ring-center span { margin-top:6px;color:#9aa69b;font-size:11px;font-weight:750;letter-spacing:1px; }
+.jf-calorie-copy { min-width:0;display:grid;gap:7px; }
+.jf-calorie-copy > span { color:var(--jf-lime);font-size:10px;font-weight:850;letter-spacing:1.5px; }
+.jf-calorie-copy b { color:#f3f6f1;font-size:18px; }
+.jf-calorie-copy small { color:var(--jf-muted);font-size:11px;line-height:1.5; }
+.jf-macro-dashboard {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+}
+.jf-dash-macro {
+  min-width:0;padding:13px 12px;border:1px solid #29362c;border-radius:16px;background:#121814;
+}
+.jf-dash-macro > div:first-child { display:flex;align-items:baseline;justify-content:space-between;gap:5px;margin-bottom:11px; }
+.jf-dash-macro b { color:#aeb9af;font-size:11px; }
+.jf-dash-macro strong { color:#f4f7f2;font-size:15px;white-space:nowrap; }
+.jf-dash-macro strong small { color:#849087;font-size:10px; }
+.jf-dash-track { height:6px;border-radius:10px;background:#29332b;overflow:hidden; }
+.jf-dash-track i { display:block;height:100%;border-radius:10px;background:var(--jf-lime); }
+.jf-dash-macro.carbs .jf-dash-track i { background:#71c7ff; }
+.jf-dash-macro.fat .jf-dash-track i { background:#f3bd65; }
+
+.jf-bottom-nav {
+  position:fixed !important;
+  top:auto !important;
+  bottom:0;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:100;
+  display:flex;
+  justify-content:space-around;
+  gap:2px;
+  width:min(780px,calc(100% - 20px));
+  margin:0;
+  padding:9px 5px calc(9px + env(safe-area-inset-bottom));
+  overflow:visible;
+  border:1px solid #303b32;
+  border-bottom:0;
+  border-radius:19px 19px 0 0;
+  background:rgba(15,20,16,.96);
+  box-shadow:0 -10px 35px rgba(0,0,0,.32);
+  backdrop-filter:blur(20px);
+}
+.jf-bottom-nav button {
+  flex:1 1 0;
+  min-width:0;
+  min-height:49px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  padding:4px 1px;
+  border:0;
+  border-radius:12px;
+  color:#87948a;
+  background:transparent;
+  white-space:nowrap;
+}
+.jf-bottom-nav button.active { color:var(--jf-lime);background:rgba(197,255,85,.09);box-shadow:none; }
+.jf-nav-icon { font-size:21px;line-height:1.05;font-weight:700; }
+.jf-bottom-nav small { font-size:9px;line-height:1.1;font-weight:750; }
+.jf-fab {
+  position:fixed;right:max(20px,calc((100vw - 780px)/2 + 18px));
+  bottom:calc(91px + env(safe-area-inset-bottom));
+  z-index:110;
+  width:58px;height:58px;min-height:58px;
+  display:grid;place-items:center;
+  border:0;border-radius:50%;
+  color:#11160c;background:var(--jf-lime);
+  box-shadow:0 8px 28px rgba(0,0,0,.45),0 0 24px rgba(197,255,85,.18);
+  font-size:34px;line-height:1;
+  transition:transform .18s ease;
+}
+.jf-fab.is-open { transform:rotate(45deg); }
+.jf-fab-menu {
+  position:fixed;right:max(20px,calc((100vw - 780px)/2 + 18px));
+  bottom:calc(160px + env(safe-area-inset-bottom));
+  z-index:109;
+  display:grid;gap:8px;width:min(250px,calc(100vw - 40px));
+  padding:10px;border:1px solid #354336;border-radius:18px;
+  background:rgba(18,24,19,.98);box-shadow:0 16px 45px rgba(0,0,0,.5);
+  backdrop-filter:blur(18px);
+}
+.jf-fab-menu button {
+  display:flex;align-items:center;gap:12px;width:100%;min-height:46px;
+  padding:10px 12px;border:0;border-radius:12px;text-align:left;
+  color:#edf4eb;background:#202a21;font-size:13px;font-weight:750;
+}
+.jf-fab-menu button span { width:25px;text-align:center;color:var(--jf-lime);font-size:20px; }
+.shell { padding-bottom:calc(125px + env(safe-area-inset-bottom)); }
+@media (max-width:520px) {
+  .jf-calorie-card { gap:13px;padding:15px;border-radius:19px; }
+  .jf-calorie-ring { flex-basis:116px;width:116px;height:116px; }
+  .jf-ring-center strong { font-size:25px; }
+  .jf-calorie-copy b { font-size:15px; }
+  .jf-calorie-copy small { font-size:10px; }
+  .jf-macro-dashboard { gap:7px; }
+  .jf-dash-macro { padding:11px 8px;border-radius:13px; }
+  .jf-dash-macro b { font-size:10px; }
+  .jf-dash-macro strong { font-size:13px; }
+  .jf-bottom-nav { width:100%;border-radius:17px 17px 0 0;padding-left:4px;padding-right:4px; }
+  .jf-bottom-nav small { font-size:8px; }
+  .jf-fab { right:17px;width:54px;height:54px;min-height:54px; }
+  .jf-fab-menu { right:17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf-fab { transition:none; }
+}
