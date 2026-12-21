@@ -974,3 +974,23 @@ button:focus-visible,.jf-nav button:focus-visible {
 @media(max-width:390px) {
   .jf-history-group-head { align-items:flex-start;flex-direction:column; }
 }
+
+
+/* Reusable meal templates */
+.jf-templates-panel { padding:17px 19px; }
+.jf-templates-heading { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.jf-templates-heading h3 { margin:0 0 5px; }
+.jf-templates-heading p { margin:0; }
+.jf-templates-heading > span { color:var(--jf-lime);font-size:25px; }
+.jf-templates-list { display:grid;gap:0;margin-top:12px; }
+.jf-template-item { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #29332b; }
+.jf-template-item > div:first-child { min-width:0;display:grid;gap:5px; }
+.jf-template-item b { font-size:13px;overflow-wrap:anywhere; }
+.jf-template-item small { color:var(--jf-muted);font-size:10px; }
+.jf-template-actions { display:flex;gap:6px;flex-shrink:0; }
+.jf-template-actions button { min-height:34px;padding:7px 10px;font-size:11px; }
+@media(max-width:390px) {
+  .jf-template-item { align-items:flex-start;flex-direction:column; }
+  .jf-template-actions { width:100%; }
+  .jf-template-actions button { flex:1; }
+}
