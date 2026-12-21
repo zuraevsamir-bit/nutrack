@@ -443,3 +443,68 @@ button:disabled {
     padding: 13px;
   }
 }
+
+
+/* JURAFIT mobile-first interface polish */
+.jf-header { margin-bottom: 20px; }
+.actions { flex-wrap: wrap; justify-content: flex-end; }
+.actions button { min-height: 42px; }
+.jf-nav {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -2px 18px;
+}
+.jf-nav::-webkit-scrollbar { display: none; }
+.jf-nav button {
+  flex: 0 0 auto;
+  min-width: max-content;
+  white-space: nowrap;
+  padding: 12px 14px;
+}
+.panel { border-color: #293b30; }
+.panel h2 { margin-bottom: 12px; }
+.summary { gap: 9px; }
+.summary > * { min-width: 0; }
+.summary strong { font-size: clamp(21px, 6vw, 27px); }
+input, select {
+  min-height: 46px;
+  border-radius: 13px;
+}
+select {
+  width: 100%;
+  padding: 12px 14px;
+  color: #f4f7f2;
+  background: #0b110d;
+  border: 1px solid #344438;
+}
+button { min-height: 42px; }
+.entry { align-items: flex-start; }
+.entry > div:last-child { flex-shrink: 0; }
+.jf-nav button:focus-visible, button:focus-visible {
+  outline: 2px solid #a3f36b;
+  outline-offset: 2px;
+}
+@media (max-width: 520px) {
+  .shell { width: min(100% - 18px, 850px); padding-top: 14px; }
+  .jf-header { align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+  .brand { gap: 9px; font-size: 20px; }
+  .brand p { font-size: 9px; }
+  .logo { width: 40px; height: 40px; border-radius: 13px; }
+  .actions { gap: 6px; }
+  .actions .ghost, .actions .lang { padding: 9px 10px; font-size: 11px; }
+  .jf-nav { top: 4px; padding: 5px; gap: 5px; border-radius: 14px; }
+  .jf-nav button { padding: 11px 12px; font-size: 12px; }
+  .panel { padding: 15px; margin-bottom: 12px; }
+  .summary { margin: 12px 0; }
+  .summary > * { padding: 12px; border-radius: 14px; }
+  .fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .fields label:first-child { grid-column: 1 / -1; }
+  .entry { gap: 8px; }
+  .entry > div:last-child { flex-wrap: wrap; justify-content: flex-end; }
+  .entry button { padding: 9px 10px !important; font-size: 12px; }
+}
