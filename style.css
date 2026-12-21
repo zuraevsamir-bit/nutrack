@@ -576,3 +576,35 @@ button { min-height: 42px; }
   .jf-quick-primary b { font-size: 12px; }
   .jf-quick-primary small { font-size: 10px; }
 }
+
+
+/* Brand avatar and crisp interface icons */
+.jf-install-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.jf-app-avatar {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 9px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0,0,0,.22);
+}
+.jf-quick-actions .jf-action-icon {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.jf-quick-actions button:not(.jf-quick-primary) {
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
