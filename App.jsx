@@ -624,6 +624,27 @@ async function findBarcode(barcode) {
     setHistoryBusy(false);
   }
 
+  async function copyMealToDate(items) {
+    if (!session?.user || !items?.length) return;
+    const mealName=t[items[0].meal_type] || t.snack;
+    if (!window.confirm(lang==='ru'?'Добавить весь приём пищи «'+mealName+'» ('+items.length+' поз.) в '+date+'?':'Copy this '+mealName+' ('+items.length+' items) to '+date+'?')) return;
+    setBusy(true);
+    const payload=items.map(item=>({
+      user_id:session.user.id, food_name:item.food_name, amount_g:Number(item.amount_g ?? 100),
+      energy_kcal:item.energy_kcal, protein_g:item.protein_g, carbs_g:item.carbs_g, fat_g:item.fat_g,
+      meal_type:item.meal_type || 'snack', consumed_at:new Date(date+'T12:00:00').toISOString()
+    }));
+    const {error}=await supabase.from('food_entries').insert(payload);
+    if (error) setMessage(error.message);
+    else {
+      setMessage(lang==='ru'?'✓ Приём пищи скопирован':'✓ Meal copied');
+      await loadEntries(session.user.id,date);
+      await loadStats(session.user.id,period);
+      await loadHistory(session.user.id);
+    }
+    setBusy(false);
+  }
+
   async function deleteHistoryEntry(item) {
     if (!session?.user || !window.confirm(lang==='ru'?'Удалить эту запись?':'Delete this entry?')) return;
     const {error} = await supabase.from('food_entries').delete().eq('id',item.id).eq('user_id',session.user.id);
@@ -1488,25 +1509,34 @@ async function findBarcode(barcode) {
             />
             {historyBusy ? <p className="muted">{t.loading}</p> : (() => {
               const term=historyQuery.trim().toLocaleLowerCase();
-              const filtered=historyEntries.filter(item=>
-                !term || String(item.food_name || '').toLocaleLowerCase().includes(term)
-              );
-              return filtered.length ? <div className="jf-history-list">
-                {filtered.map(item=>{
-                  const itemDate=new Date(item.consumed_at);
-                  const dateLabel=itemDate.toLocaleDateString(lang==='ru'?'ru-RU':'en-US',{day:'numeric',month:'short',year:'numeric'});
-                  return <article className="jf-history-item" key={item.id}>
-                    <div className="jf-history-info">
-                      <b>{item.food_name}</b>
-                      <small>{dateLabel} · {t[item.meal_type] || t.snack} · {item.amount_g ?? 100} {lang==='ru'?'г':'g'}</small>
-                      <small>{Math.round(Number(item.energy_kcal || 0))} kcal · Б {Number(item.protein_g || 0).toFixed(1)} · У {Number(item.carbs_g || 0).toFixed(1)} · Ж {Number(item.fat_g || 0).toFixed(1)}</small>
+              const term=historyQuery.trim().toLocaleLowerCase();
+              const grouped=new Map();
+              historyEntries.forEach(item=>{
+                const key=item.consumed_at?.slice(0,10)+'|'+(item.meal_type || 'snack');
+                if (!grouped.has(key)) grouped.set(key,{key,date:item.consumed_at?.slice(0,10),meal:item.meal_type || 'snack',items:[]});
+                grouped.get(key).items.push(item);
+              });
+              const groups=[...grouped.values()].filter(group=>!term || group.items.some(item=>String(item.food_name || '').toLocaleLowerCase().includes(term)));
+              return groups.length ? <div className="jf-history-list">
+                {groups.map(group=>{
+                  const dateLabel=new Date(group.date+'T12:00:00').toLocaleDateString(lang==='ru'?'ru-RU':'en-US',{day:'numeric',month:'short',year:'numeric'});
+                  const visibleItems=group.items.filter(item=>!term || String(item.food_name || '').toLocaleLowerCase().includes(term));
+                  return <div className="jf-history-group" key={group.key}>
+                    <div className="jf-history-group-head">
+                      <div><b>{t[group.meal] || t.snack}</b><small>{dateLabel} · {group.items.length} {lang==='ru'?'поз.':'items'}</small></div>
+                      <button type="button" className="secondary jf-copy-meal" disabled={busy} onClick={()=>copyMealToDate(group.items)}>⧉ {lang==='ru'?'Копировать приём':'Copy meal'}</button>
                     </div>
-                    <div className="jf-history-actions">
-                      <button type="button" className="secondary" onClick={()=>addFavoriteToDiary(item)} title={lang==='ru'?'Добавить в выбранный день':'Add to selected day'}>＋</button>
-                      <button type="button" className="secondary" onClick={()=>openEdit(item)}>{t.edit}</button>
-                      <button type="button" className="delete" onClick={()=>deleteHistoryEntry(item)}>{t.delete}</button>
-                    </div>
-                  </article>;
+                    {visibleItems.map(item=><article className="jf-history-item" key={item.id}>
+                      <div className="jf-history-info"><b>{item.food_name}</b>
+                        <small>{item.amount_g ?? 100} {lang==='ru'?'г':'g'} · {Math.round(Number(item.energy_kcal || 0))} kcal · Б {Number(item.protein_g || 0).toFixed(1)} · У {Number(item.carbs_g || 0).toFixed(1)} · Ж {Number(item.fat_g || 0).toFixed(1)}</small>
+                      </div>
+                      <div className="jf-history-actions">
+                        <button type="button" className="secondary" onClick={()=>addFavoriteToDiary(item)} title={lang==='ru'?'Добавить в выбранный день':'Add to selected day'}>＋</button>
+                        <button type="button" className="secondary" onClick={()=>openEdit(item)}>{t.edit}</button>
+                        <button type="button" className="delete" onClick={()=>deleteHistoryEntry(item)}>{t.delete}</button>
+                      </div>
+                    </article>)}
+                  </div>;
                 })}
               </div> : <p className="muted">{lang==='ru'?'Записи не найдены':'No matching entries'}</p>;
             })()}
