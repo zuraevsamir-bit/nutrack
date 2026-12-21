@@ -1377,7 +1377,7 @@ async function findBarcode(barcode) {
 
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'10px',marginBottom:'12px'}}>
             <label style={{display:'block',margin:0}}>
-              <span className="button">{t.photoChoose}</span>
+              <span style={{display:'block',padding:'13px 8px',borderRadius:'12px',background:'#a3f36b',color:'#10180f',fontWeight:800,textAlign:'center'}}>{t.photoChoose}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -1385,7 +1385,7 @@ async function findBarcode(barcode) {
               />
             </label>
             <label style={{display:'block',margin:0}}>
-              <span className="button secondary">{t.photoCamera}</span>
+              <span style={{display:'block',padding:'13px 8px',borderRadius:'12px',background:'#141b16',border:'1px solid #40543f',color:'#a3f36b',fontWeight:800,textAlign:'center'}}>{t.photoCamera}</span>
               <input
                 type="file"
                 accept="image/*"
