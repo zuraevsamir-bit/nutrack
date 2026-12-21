@@ -26,6 +26,18 @@ const initialForm = {
 
 const mealTypes = ['breakfast','lunch','dinner','snack'];
 
+const scaleNutrition = (value,amount) => {
+  if (value === '' || value == null) return null;
+  const result = Number(value) * Number(amount) / 100;
+  return Number.isFinite(result) ? Math.round(result * 10) / 10 : null;
+};
+
+const unscaleNutrition = (value,amount) => {
+  const grams = Number(amount);
+  const result = Number(value) * 100 / (grams > 0 ? grams : 100);
+  return Number.isFinite(result) ? Math.round(result * 10) / 10 : 0;
+};
+
 let foodClassifierPromise = null;
 
 async function recognizeFoodPhoto(file) {
@@ -610,10 +622,10 @@ async function findBarcode(barcode) {
       user_id:session.user.id,
       food_name:form.food_name.trim(),
       amount_g:Number(form.amount_g),
-      energy_kcal:form.energy_kcal==='' ? null : Number(form.energy_kcal),
-      protein_g:form.protein_g==='' ? null : Number(form.protein_g),
-      carbs_g:form.carbs_g==='' ? null : Number(form.carbs_g),
-      fat_g:form.fat_g==='' ? null : Number(form.fat_g),
+      energy_kcal:scaleNutrition(form.energy_kcal,form.amount_g),
+      protein_g:scaleNutrition(form.protein_g,form.amount_g),
+      carbs_g:scaleNutrition(form.carbs_g,form.amount_g),
+      fat_g:scaleNutrition(form.fat_g,form.amount_g),
       meal_type:form.meal_type || 'snack',
       consumed_at:new Date(date+'T12:00:00').toISOString()
     };
@@ -640,10 +652,10 @@ async function findBarcode(barcode) {
     setEditForm({
       food_name:item.food_name || '',
       amount_g:String(item.amount_g ?? '100'),
-      energy_kcal:item.energy_kcal == null ? '' : String(item.energy_kcal),
-      protein_g:item.protein_g == null ? '' : String(item.protein_g),
-      carbs_g:item.carbs_g == null ? '' : String(item.carbs_g),
-      fat_g:item.fat_g == null ? '' : String(item.fat_g),
+      energy_kcal:item.energy_kcal == null ? '' : String(unscaleNutrition(item.energy_kcal,item.amount_g)),
+      protein_g:item.protein_g == null ? '' : String(unscaleNutrition(item.protein_g,item.amount_g)),
+      carbs_g:item.carbs_g == null ? '' : String(unscaleNutrition(item.carbs_g,item.amount_g)),
+      fat_g:item.fat_g == null ? '' : String(unscaleNutrition(item.fat_g,item.amount_g)),
       meal_type:mealTypes.includes(item.meal_type) ? item.meal_type : 'snack'
     });
     setMessage('');
@@ -685,10 +697,10 @@ async function findBarcode(barcode) {
       .update({
         food_name:editForm.food_name.trim(),
         amount_g:Number(editForm.amount_g),
-        energy_kcal:editForm.energy_kcal==='' ? null : Number(editForm.energy_kcal),
-        protein_g:editForm.protein_g==='' ? null : Number(editForm.protein_g),
-        carbs_g:editForm.carbs_g==='' ? null : Number(editForm.carbs_g),
-        fat_g:editForm.fat_g==='' ? null : Number(editForm.fat_g),
+        energy_kcal:scaleNutrition(editForm.energy_kcal,editForm.amount_g),
+        protein_g:scaleNutrition(editForm.protein_g,editForm.amount_g),
+        carbs_g:scaleNutrition(editForm.carbs_g,editForm.amount_g),
+        fat_g:scaleNutrition(editForm.fat_g,editForm.amount_g),
         meal_type:editForm.meal_type
       })
       .eq('id',editingEntry.id)
