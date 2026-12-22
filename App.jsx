@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { pipeline } from '@huggingface/transformers';
-import { supabase, supabaseConfigured } from './supabase';
+import { supabase, supabaseConfigured, openedFromRecoveryLink } from './supabase';
+import { authErrorText, ForgotPassword, NewPassword, WaterGoal, WeightChart, ExportDiary } from './extras';
 import GoalCalculator from './GoalCalculator';
 
 const today = () => {
@@ -423,6 +424,7 @@ async function findBarcode(barcode) {
   const [appInstalled,setAppInstalled] = useState(false);
 
   const [session,setSession] = useState(null);
+  const [recovery,setRecovery] = useState(openedFromRecoveryLink);
   const [profileOpen,setProfileOpen] = useState(false);
   const [profileName,setProfileName] = useState('');
   const [profileNameDraft,setProfileNameDraft] = useState('');
@@ -654,7 +656,7 @@ async function findBarcode(barcode) {
     supabase.auth.getSession().then(({data})=>setSession(data.session));
 
     const {data:listener} = supabase.auth.onAuthStateChange(
-      (_event,next)=>setSession(next)
+      (event,next)=>{ if (event==='PASSWORD_RECOVERY') setRecovery(true); setSession(next); }
     );
 
     return ()=>listener.subscription.unsubscribe();
@@ -1294,13 +1296,13 @@ async function findBarcode(barcode) {
         : await supabase.auth.signInWithPassword({email,password});
 
       setMessage(result.error
-        ? result.error.message
+        ? authErrorText(result.error.message,lang)
         : kind==='signup'
           ? 'Проверь почту для подтверждения регистрации.'
           : ''
       );
     } catch (error) {
-      setMessage(error.message || t.error);
+      setMessage(authErrorText(error.message || t.error,lang));
     } finally {
       setBusy(false);
     }
@@ -1882,7 +1884,9 @@ async function findBarcode(barcode) {
     </header>
     {installMessage && <p className="message" role="status">{installMessage}</p>}
 
-    {!session ? (
+    {recovery && session ? (
+      <NewPassword lang={lang} onDone={text=>{setRecovery(false);setMessage(text);}} />
+    ) : !session ? (
       <section className="panel auth">
         <h2>{t.welcome}</h2>
         <p className="muted">{t.subtitle}</p>
@@ -1903,6 +1907,7 @@ async function findBarcode(barcode) {
             {t.signup}
           </button>
         </div>
+        <ForgotPassword lang={lang} email={email} />
       </section>
     ) : <>
       <nav className="jf-nav jf-bottom-nav" aria-label={lang==='ru'?'Основная навигация':'Main navigation'}>
@@ -2243,6 +2248,7 @@ async function findBarcode(barcode) {
             {waterTotal.toLocaleString()} <span style={{fontSize:'18px'}}>ml</span>
           </div>
           <p className="muted">{(waterTotal/1000).toFixed(2)} л</p>
+          <WaterGoal lang={lang} total={waterTotal} goal={nutritionProfile.waterGoal} onChange={waterGoal=>setNutritionProfile(prev=>({...prev,waterGoal}))} />
         </section>
 
         <section className="panel">
@@ -2502,6 +2508,7 @@ async function findBarcode(barcode) {
           </div>
           <label>{lang==='ru'?'Заметка':'Note'}<input value={measurementDraft.notes} onChange={e=>setMeasurementDraft(v=>({...v,notes:e.target.value}))}/></label>
           <button type="button" disabled={!measurementDraft.weight&&!measurementDraft.waist&&!measurementDraft.chest} onClick={()=>{setBodyMeasurements(prev=>[{...measurementDraft,id:Date.now()},...prev].slice(0,100));setMeasurementDraft(v=>({...v,weight:'',waist:'',chest:'',notes:''}));}}>{lang==='ru'?'Сохранить замер':'Save measurement'}</button>
+          <WeightChart lang={lang} measurements={bodyMeasurements} />
           {bodyMeasurements.slice(0,8).map(item=><div className="entry" key={item.id}><div><b>{item.date}</b><small>{[item.weight&&('⚖ '+item.weight+' kg'),item.waist&&('Талия '+item.waist+' cm'),item.chest&&('Грудь '+item.chest+' cm'),item.notes].filter(Boolean).join(' · ')}</small></div><button className="delete" type="button" onClick={()=>setBodyMeasurements(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
         </section>
 
@@ -2564,6 +2571,7 @@ async function findBarcode(barcode) {
 
       {tab==='statistics' && <section className="panel">
         <h2>{t.statistics}</h2>
+          <ExportDiary lang={lang} userId={session.user.id} />
         <p className="muted">{t.period}</p>
 
         <div className="jf-nav">
