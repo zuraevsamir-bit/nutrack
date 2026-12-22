@@ -39,6 +39,7 @@ const unscaleNutrition = (value,amount) => {
 };
 
 let foodClassifierPromise = null;
+const offlineSyncLocks = new Set();
 
 async function recognizeFoodPhoto(file) {
   if (!foodClassifierPromise) {
@@ -49,7 +50,9 @@ async function recognizeFoodPhoto(file) {
     );
   }
 
-  const classifier = await foodClassifierPromise;
+  let classifier;
+  try { classifier = await foodClassifierPromise; }
+  catch (error) { foodClassifierPromise = null; throw error; }
   const originalUrl = URL.createObjectURL(file);
   let cropUrl = null;
   let flipUrl = null;
@@ -416,6 +419,7 @@ async function findBarcode(barcode) {
   const [quickMenuOpen,setQuickMenuOpen] = useState(false);
   const [form,setForm] = useState(initialForm);
   const [query,setQuery] = useState('');
+  const [recentSearches,setRecentSearches] = useState([]);
   const [results,setResults] = useState([]);
   const [searchDone,setSearchDone] = useState(false);
   const [busy,setBusy] = useState(false);
@@ -872,6 +876,28 @@ async function findBarcode(barcode) {
     }
   }
 
+  async function repeatYesterday() {
+    if (!session?.user) return;
+    const yesterday=moveDate(date,-1);
+    const start=new Date(yesterday+'T00:00:00').toISOString();
+    const end=new Date(moveDate(yesterday,1)+'T00:00:00').toISOString();
+    setBusy(true);
+    const {data,error}=await supabase.from('food_entries').select('*').eq('user_id',session.user.id).gte('consumed_at',start).lt('consumed_at',end).order('consumed_at',{ascending:true});
+    if (error) { setMessage(error.message); setBusy(false); return; }
+    if (!data?.length) { setMessage(lang==='ru'?'За предыдущий день записей нет':'No entries found for the previous day'); setBusy(false); return; }
+    if (!window.confirm(lang==='ru'?`Повторить все ${data.length} записей за ${yesterday} в выбранный день ${date}?`:`Copy all ${data.length} entries from ${yesterday} to ${date}?`)) { setBusy(false); return; }
+    const payload=data.map(item=>({user_id:session.user.id,food_name:item.food_name,amount_g:item.amount_g,energy_kcal:item.energy_kcal,protein_g:item.protein_g,carbs_g:item.carbs_g,fat_g:item.fat_g,meal_type:item.meal_type || 'snack',consumed_at:new Date(date+'T12:00:00').toISOString()}));
+    const {error:insertError}=await supabase.from('food_entries').insert(payload);
+    if (insertError) setMessage(insertError.message);
+    else {
+      setMessage(lang==='ru'?'✓ Вчерашний дневник скопирован':'✓ Previous day copied');
+      await loadEntries(session.user.id,date);
+      await loadStats(session.user.id,period);
+      if (historyOpen) await loadHistory(session.user.id);
+    }
+    setBusy(false);
+  }
+
   async function copyMealToDate(items) {
     if (!session?.user || !items?.length) return;
     const mealName=t[items[0].meal_type] || t.snack;
@@ -909,29 +935,36 @@ async function findBarcode(barcode) {
     const userId=session?.user?.id;
     if (!userId || !supabase) return;
     const syncPending=async()=>{
-      if (!navigator.onLine) return;
+      if (!navigator.onLine || offlineSyncLocks.has(userId)) return;
+      offlineSyncLocks.add(userId);
       const key='jurafit-pending-'+userId;
       let queued=[];
       try { queued=JSON.parse(localStorage.getItem(key)||'[]'); } catch { queued=[]; }
-      if (!queued.length) { setOfflinePending([]); return; }
+      if (!queued.length) { setOfflinePending([]); offlineSyncLocks.delete(userId); return; }
       const remaining=[];
-      for (const item of queued) {
-        const {_localId,...payload}=item;
-        const {error}=await supabase.from('food_entries').insert(payload);
-        if (error) remaining.push(item);
-      }
-      localStorage.setItem(key,JSON.stringify(remaining));
-      setOfflinePending(remaining);
-      if (remaining.length!==queued.length) {
-        await loadEntries(userId,date);
-        await loadStats(userId,period);
-        setMessage(lang==='ru'?'Офлайн-записи синхронизированы':'Offline entries synced');
-      }
+      let synced=0;
+      try {
+        for (const item of queued) {
+          const {_localId,...storedPayload}=item;
+          const payload={...storedPayload,id:storedPayload.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`)};
+          const {error}=await supabase.from('food_entries').upsert(payload,{onConflict:'id',ignoreDuplicates:true});
+          if (error) remaining.push({...payload,_localId:item._localId || Date.now()});
+          else synced++;
+        }
+        localStorage.setItem(key,JSON.stringify(remaining));
+        setOfflinePending(remaining);
+        if (synced>0) {
+          await loadEntries(userId,date);
+          await loadStats(userId,period);
+          if (historyOpen) await loadHistory(userId);
+          setMessage(lang==='ru'?`Синхронизировано записей: ${synced}`:`Entries synced: ${synced}`);
+        }
+      } finally { offlineSyncLocks.delete(userId); }
     };
     window.addEventListener('online',syncPending);
     syncPending();
     return ()=>window.removeEventListener('online',syncPending);
-  },[session?.user?.id,date,period,lang]);
+  },[session?.user?.id,date,period,lang,historyOpen]);
 
   async function loadFavorites(userId) {
     setFavoritesBusy(true);
@@ -1120,8 +1153,11 @@ async function findBarcode(barcode) {
   }
 
   useEffect(()=>{
-    if (session?.user?.id) {
-      loadEntries(session.user.id,date);
+    const userId=session?.user?.id;
+    if (userId) {
+      try { setRecentSearches(JSON.parse(localStorage.getItem('jurafit-recent-searches-'+userId) || '[]').slice(0,8)); }
+      catch { setRecentSearches([]); }
+      loadEntries(userId,date);
       loadWater(session.user.id,date);
       loadWaterWeek(session.user.id);
       loadFavorites(session.user.id);
@@ -1160,6 +1196,16 @@ async function findBarcode(barcode) {
     }
   }
 
+  function queueOfflineFood(payload) {
+    const key='jurafit-pending-'+session.user.id;
+    const queued=(()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}})();
+    const safePayload={...payload,id:payload.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`)};
+    const next=[...queued.filter(item=>item.id!==safePayload.id),{...safePayload,_localId:Date.now()}];
+    localStorage.setItem(key,JSON.stringify(next));
+    setOfflinePending(next);
+    return next.length;
+  }
+
   async function saveFood(e) {
     e.preventDefault();
     if (!session?.user) return;
@@ -1176,23 +1222,24 @@ async function findBarcode(barcode) {
       carbs_g:scaleNutrition(form.carbs_g,form.amount_g),
       fat_g:scaleNutrition(form.fat_g,form.amount_g),
       meal_type:form.meal_type || 'snack',
-      consumed_at:new Date(date+'T12:00:00').toISOString()
+      consumed_at:new Date(date+'T12:00:00').toISOString(),
+      id:window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`
     };
 
     try {
       if (!navigator.onLine) {
-        const key='jurafit-pending-'+session.user.id;
-        const queued=(()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}})();
-        const next=[...queued,{...payload,_localId:Date.now()}];
-        localStorage.setItem(key,JSON.stringify(next));
-        setOfflinePending(next);
+        queueOfflineFood(payload);
         setForm(initialForm);
         setMessage(lang==='ru'?'Сохранено на устройстве. Отправим при подключении к интернету.':'Saved on this device. It will sync when you are online.');
         return;
       }
       const {error} = await supabase.from('food_entries').insert(payload);
 
-      if (error) setMessage(error.message);
+      if (error && /fetch|network|timeout|connection|offline/i.test(error.message || '')) {
+        queueOfflineFood(payload);
+        setForm(initialForm);
+        setMessage(lang==='ru'?'Связь прервалась. Запись сохранена и будет синхронизирована автоматически.':'Connection interrupted. Entry saved and will sync automatically.');
+      } else if (error) setMessage(error.message);
       else {
         setForm(initialForm);
         setMessage('✓ '+t.save);
@@ -1334,15 +1381,21 @@ async function findBarcode(barcode) {
   }
   function removePersonalFood(id) { setPersonalFoods(current=>current.filter(food=>food.id!==id)); }
 
-  async function search() {
-    if (!query.trim()) return;
+  async function search(searchTerm=query) {
+    const searchValue=String(searchTerm || '').trim();
+    if (!searchValue) return;
+    setQuery(searchValue);
     setBusy(true);
     setSearchDone(true);
     setMessage('');
+    const recentKey='jurafit-recent-searches-'+(session?.user?.id || 'guest');
+    const recentNext=[searchValue,...recentSearches.filter(item=>item.toLocaleLowerCase()!==searchValue.toLocaleLowerCase())].slice(0,8);
+    setRecentSearches(recentNext);
+    try { localStorage.setItem(recentKey,JSON.stringify(recentNext)); } catch {}
 
     try {
-      const remote=await findFoods(query);
-      const term=query.trim().toLocaleLowerCase();
+      const remote=await findFoods(searchValue);
+      const term=searchValue.toLocaleLowerCase();
       const local=personalFoods.filter(food=>food.name.toLocaleLowerCase().includes(term));
       setResults([...local,...remote.filter(food=>!local.some(item=>item.name.toLocaleLowerCase()===food.name.toLocaleLowerCase()))]);
     } catch {
@@ -1765,10 +1818,10 @@ async function findBarcode(barcode) {
         <section className="jf-dashboard">
           <div className="jf-calorie-card">
             <div className="jf-calorie-ring" role="img" aria-label={Math.round(totals.kcal)+' kcal '+(lang==='ru'?'за день':'today')}>
-              <svg viewBox="0 0 150 150" aria-hidden="true"><circle className="jf-ring-track" cx="75" cy="75" r="64"/><circle className="jf-ring-value" cx="75" cy="75" r="64"/></svg>
+              <svg viewBox="0 0 150 150" aria-hidden="true"><circle className="jf-ring-track" cx="75" cy="75" r="64"/><circle className="jf-ring-value" cx="75" cy="75" r="64" style={{strokeDasharray:402,strokeDashoffset:402-(402*Math.min(100,Math.max(0,totals.kcal/Math.max(Number(nutritionGoals.kcal)||1,1)*100))/100)}}/></svg>
               <div className="jf-ring-center"><strong>{Math.round(totals.kcal).toLocaleString()}</strong><span>kcal</span></div>
             </div>
-            <div className="jf-calorie-copy"><span>{lang==='ru'?'СЪЕДЕНО ЗА ДЕНЬ':'CONSUMED TODAY'}</span><b>{t.total}</b><small>{lang==='ru'?'Данные из добавленных записей':'Based on your diary entries'}</small></div>
+            <div className="jf-calorie-copy"><span>{lang==='ru'?'СЪЕДЕНО ЗА ДЕНЬ':'CONSUMED TODAY'}</span><b>{t.total}</b><small>{lang==='ru'?`Ориентир: ${nutritionGoals.kcal} kcal`:`Daily reference: ${nutritionGoals.kcal} kcal`}</small></div>
           </div>
           <div className="jf-macro-dashboard">
             {[
@@ -1777,7 +1830,7 @@ async function findBarcode(barcode) {
               {key:'fat',name:t.fat,value:totals.fat,color:'fat'}
             ].map(item=><div className={'jf-dash-macro '+item.color} key={item.key}>
               <div><b>{item.name}</b><strong>{item.value.toFixed(1)} <small>g</small></strong></div>
-              <div className="jf-dash-track"><i style={{width:(Math.max(0,Math.min(100,(totals.protein+totals.carbs+totals.fat)?item.value/Math.max(totals.protein,totals.carbs,totals.fat,1)*100:0))+'%')}} /></div>
+              <div className="jf-dash-track"><i style={{width:(Math.max(0,Math.min(100,item.value/Math.max(Number(nutritionGoals[item.key])||1,1)*100))+'%')}} /></div>
             </div>)}
           </div>
         </section>
@@ -1799,6 +1852,10 @@ async function findBarcode(barcode) {
           <button type="button" onClick={()=>{setTab('search');setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);}}>
             <svg className="jf-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M6 5v14M9 5v14M12 5v14M14 5v14M17 5v14M19 5v14M21 5v14"/></svg>
             <span>{lang==='ru'?'Штрихкод':'Barcode'}</span>
+          </button>
+          <button type="button" onClick={repeatYesterday} disabled={busy}>
+            <span className="jf-quick-icon">⟳</span>
+            <span>{lang==='ru'?'Повторить вчера':'Repeat yesterday'}</span>
           </button>
         </section>
 
@@ -2266,6 +2323,7 @@ async function findBarcode(barcode) {
           </details>
           {personalFoods.length>0 && <div className="jf-own-food-list"><b>{lang==='ru'?'Мои продукты':'My foods'}</b>{personalFoods.map(food=><div key={food.id}><span>{food.name} · {food.kcal} kcal</span><button type="button" className="delete" onClick={()=>removePersonalFood(food.id)}>{lang==='ru'?'Удалить':'Remove'}</button></div>)}</div>}
           {offlinePending.length>0 && <p className="jf-offline-note">{lang==='ru'?`Ожидают синхронизации: ${offlinePending.length}`:`Waiting to sync: ${offlinePending.length}`}</p>}
+          {recentSearches.length>0 && <div className="jf-recent-searches"><div><b>{lang==='ru'?'Недавние запросы':'Recent searches'}</b><button type="button" className="ghost" onClick={()=>{setRecentSearches([]);localStorage.removeItem('jurafit-recent-searches-'+(session?.user?.id || 'guest'));}}>{lang==='ru'?'Очистить':'Clear'}</button></div><div className="jf-recent-chips">{recentSearches.map(term=><button type="button" key={term} disabled={busy} onClick={()=>search(term)}>{term}</button>)}</div></div>}
           <h3>{t.results}</h3>
 
           {results.length===0 ? <p className="muted">{searchDone?t.emptySearch:t.searchStart}</p> :
