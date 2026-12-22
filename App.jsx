@@ -733,6 +733,7 @@ async function findBarcode(barcode) {
       if (!enriched.length) setPhotoMessage(t.photoError);
     } catch (error) {
       console.error('Photo recognition error:',error);
+      foodClassifierPromise=null;
       setPhotoMessage(t.photoError);
     } finally {
       setPhotoBusy(false);
@@ -1400,7 +1401,7 @@ async function findBarcode(barcode) {
       const local=personalFoods.filter(food=>food.name.toLocaleLowerCase().includes(term));
       setResults([...local,...remote.filter(food=>!local.some(item=>item.name.toLocaleLowerCase()===food.name.toLocaleLowerCase()))]);
     } catch {
-      const term=query.trim().toLocaleLowerCase();
+      const term=searchValue.toLocaleLowerCase();
       const local=personalFoods.filter(food=>food.name.toLocaleLowerCase().includes(term));
       setResults(local);
       setMessage(local.length ? '' : (lang==='ru'?'Поиск недоступен без интернета.':'Search is unavailable offline.'));
