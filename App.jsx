@@ -1593,6 +1593,21 @@ async function findBarcode(barcode) {
     fat:a.fat+Number(x.fat_g || 0)
   }),{kcal:0,protein:0,carbs:0,fat:0}),[entries]);
 
+  const smartSuggestions = useMemo(()=>{
+    const names = entries.map(item=>String(item.food_name||'').toLocaleLowerCase());
+    const joined = names.join(' ');
+    const suggestions = [];
+    const hasFruitVeg = /(яблок|банан|апельсин|ягод|овощ|салат|помидор|огур|морков|капуст|фрукт|fruit|vegetable|salad|tomato|cucumber|carrot|broccoli)/i.test(joined);
+    const hasProtein = /(куриц|говядин|рыб|яйц|творог|йогурт|фасол|чечевиц|нут|тофу|chicken|beef|fish|egg|cottage|yogurt|beans|lentil|tofu)/i.test(joined);
+    const hasGrain = /(рис|греч|овся|макарон|хлеб|картоф|булгур|rice|oat|pasta|bread|potato|quinoa)/i.test(joined);
+    if (!hasFruitVeg) suggestions.push(lang==='ru'?'Добавь к одному из приёмов пищи фрукт или овощ — например, яблоко, помидор или салат.':'Add a fruit or vegetable to a meal — for example, an apple, tomato or salad.');
+    if (!hasProtein) suggestions.push(lang==='ru'?'Для разнообразия можно выбрать источник белка: яйца, рыбу, бобовые, йогурт или тофу.':'For variety, consider a protein source such as eggs, fish, beans, yogurt or tofu.');
+    if (!hasGrain) suggestions.push(lang==='ru'?'Можно дополнить рацион сытным гарниром: рисом, гречкой, овсянкой или картофелем.':'You could add a satisfying side such as rice, oats, buckwheat or potatoes.');
+    const missing = mealTypes.filter(type=>!entries.some(item=>(item.meal_type||'snack')===type));
+    if (entries.length===0) suggestions.unshift(lang==='ru'?'Начни с обычного приёма пищи и добавь его в дневник — помощник подскажет идеи по мере заполнения.':'Start by logging a regular meal — suggestions become more useful as your diary fills.');
+    else if (missing.length) suggestions.push((lang==='ru'?'В дневнике пока нет отметок: ':'Not logged yet: ')+missing.map(type=>t[type].toLowerCase()).join(', ')+'. Это не обязательный график — ориентируйся на свой режим и аппетит.');
+    return suggestions.slice(0,3);
+  },[entries,lang,t]);
   const groupedEntries = useMemo(()=>{
     const groups = {};
     mealTypes.forEach(type=>groups[type]=[]);
@@ -1835,6 +1850,14 @@ async function findBarcode(barcode) {
               <div className="jf-dash-track"><i style={{width:(Math.max(0,Math.min(100,item.value/Math.max(Number(nutritionGoals[item.key])||1,1)*100))+'%')}} /></div>
             </div>)}
           </div>
+        </section>
+
+        <section className="panel jf-smart-helper">
+          <div className="jf-smart-head"><span className="jf-smart-icon">✦</span><div><h3>{lang==='ru'?'Умный помощник':'Smart assistant'}</h3><p>{lang==='ru'?'Небольшие идеи для разнообразного питания':'Small ideas for a varied, balanced diet'}</p></div></div>
+          <div className="jf-smart-tips">
+            {smartSuggestions.map((tip,index)=><div className="jf-smart-tip" key={index}><span>{index+1}</span><p>{tip}</p></div>)}
+          </div>
+          <small className="jf-smart-note">{lang==='ru'?'Это идеи, а не правила. Не нужно стремиться выполнить всё сразу.':'These are ideas, not rules. You do not need to do everything at once.'}</small>
         </section>
 
         <section className="jf-streak-water">
