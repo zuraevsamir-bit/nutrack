@@ -454,6 +454,7 @@ async function findBarcode(barcode) {
     catch { return {}; }
   });
   const [tab,setTab] = useState('diary');
+  const [toolsTab,setToolsTab] = useState('progress');
   const [quickMenuOpen,setQuickMenuOpen] = useState(false);
   const [form,setForm] = useState(initialForm);
   const [query,setQuery] = useState('');
@@ -522,6 +523,17 @@ async function findBarcode(barcode) {
       window.removeEventListener('appinstalled',onInstalled);
     };
   },[lang]);
+
+  function openSearchSection(id) {
+    setTab('search');
+    setQuickMenuOpen(false);
+    setTimeout(()=>{
+      const element=document.getElementById(id);
+      if (!element) return;
+      if (element.tagName==='DETAILS') element.open=true;
+      element.scrollIntoView({behavior:'smooth',block:'start'});
+    },50);
+  }
 
   async function handleInstallApp() {
     if (installPrompt) {
@@ -1875,20 +1887,17 @@ async function findBarcode(barcode) {
       </div>
 
       <div className="actions">
-        {!appInstalled && <button className="ghost jf-install-button" type="button" onClick={handleInstallApp}>
+        {!session && !appInstalled && <button className="ghost jf-install-button" type="button" onClick={handleInstallApp}>
           <img src="/nutrack/icon.svg" alt="" className="jf-app-avatar" />
           <span>{t.installApp}</span>
         </button>}
-        <button className="lang" onClick={()=>setLang(lang==='ru'?'en':'ru')}>
+        {!session && <button className="lang" onClick={()=>setLang(lang==='ru'?'en':'ru')}>
           {lang.toUpperCase()}
-        </button>
+        </button>}
 
         {session && <button className="ghost" type="button" onClick={()=>{setProfileNameDraft(profileName);setProfileAvatarDraft(profileAvatar);setProfileOpen(true);}} style={{display:'inline-flex',alignItems:'center',gap:'7px'}}>
           <span style={{width:'28px',height:'28px',borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontWeight:900,fontSize:'12px'}}>{profileAvatar || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</span>
           <span>{lang==='ru'?'Профиль':'Profile'}</span>
-        </button>}
-        {session && <button className="ghost" onClick={()=>supabase.auth.signOut()}>
-          {t.logout}
         </button>}
       </div>
     </header>
@@ -1957,11 +1966,11 @@ async function findBarcode(barcode) {
       {tab==='diary' && <>
         <section className="jf-dashboard">
           <div className="jf-calorie-card">
-            <div className="jf-calorie-ring" role="img" aria-label={Math.round(totals.kcal)+' kcal '+(lang==='ru'?'за день':'today')}>
+            <div className="jf-calorie-ring" role="img" aria-label={Math.round(totals.kcal)+(lang==='ru'?' ккал ':' kcal ')+(lang==='ru'?'за день':'today')}>
               <svg viewBox="0 0 150 150" aria-hidden="true"><circle className="jf-ring-track" cx="75" cy="75" r="64"/><circle className="jf-ring-value" cx="75" cy="75" r="64" style={{strokeDasharray:402,strokeDashoffset:402-(402*Math.min(100,Math.max(0,totals.kcal/Math.max(Number(nutritionGoals.kcal)||1,1)*100))/100)}}/></svg>
-              <div className="jf-ring-center"><strong>{Math.round(totals.kcal).toLocaleString()}</strong><span>kcal</span></div>
+              <div className="jf-ring-center"><strong>{Math.round(totals.kcal).toLocaleString()}</strong><span>{lang==='ru'?'ккал':'kcal'}</span></div>
             </div>
-            <div className="jf-calorie-copy"><span>{lang==='ru'?'СЪЕДЕНО ЗА ДЕНЬ':'CONSUMED TODAY'}</span><b>{t.total}</b><small>{lang==='ru'?`Ориентир: ${nutritionGoals.kcal} kcal`:`Daily reference: ${nutritionGoals.kcal} kcal`}</small></div>
+            <div className="jf-calorie-copy"><span>{lang==='ru'?'СЪЕДЕНО ЗА ДЕНЬ':'CONSUMED TODAY'}</span><b>{t.total}</b><small>{lang==='ru'?`Ориентир: ${nutritionGoals.kcal} ккал`:`Daily reference: ${nutritionGoals.kcal} kcal`}</small></div>
           </div>
           <div className="jf-macro-dashboard">
             {[
@@ -1969,7 +1978,7 @@ async function findBarcode(barcode) {
               {key:'carbs',name:t.carbs,value:totals.carbs,color:'carbs'},
               {key:'fat',name:t.fat,value:totals.fat,color:'fat'}
             ].map(item=><div className={'jf-dash-macro '+item.color} key={item.key}>
-              <div><b>{item.name}</b><strong>{item.value.toFixed(1)} <small>g</small></strong></div>
+              <div><b>{item.name}</b><strong>{item.value.toFixed(1)} <small>{lang==='ru'?'г':'g'}</small></strong></div>
               <div className="jf-dash-track"><i style={{width:(Math.max(0,Math.min(100,item.value/Math.max(Number(nutritionGoals[item.key])||1,1)*100))+'%')}} /></div>
             </div>)}
           </div>
@@ -1985,7 +1994,7 @@ async function findBarcode(barcode) {
 
         <section className="jf-streak-water">
           <div className="jf-streak-card"><span className="jf-streak-icon">🔥</span><div><small>{t.streakTitle}</small><strong>{activityStreak} {t.streakDays}</strong><span>{t.streakHint}</span></div></div>
-          <div className="jf-water-quick"><div className="jf-water-quick-head"><b>💧 {t.water}</b><strong>{waterTotal.toLocaleString()} ml</strong></div><small>{t.quickWater}</small><div className="jf-water-quick-buttons">{[250,500].map(amount=><button type="button" key={amount} disabled={waterBusy} onClick={()=>addWater(amount)}>+{amount} ml</button>)}</div></div>
+          <div className="jf-water-quick"><div className="jf-water-quick-head"><b>💧 {t.water}</b><strong>{waterTotal.toLocaleString()} {lang==='ru'?'мл':'ml'}</strong></div><small>{t.quickWater}</small><div className="jf-water-quick-buttons">{[250,500].map(amount=><button type="button" key={amount} disabled={waterBusy} onClick={()=>addWater(amount)}>+{amount} {lang==='ru'?'мл':'ml'}</button>)}</div></div>
         </section>
 
         <section className="jf-quick-actions">
@@ -1993,11 +2002,11 @@ async function findBarcode(barcode) {
             <span className="jf-quick-icon">＋</span>
             <span><b>{lang==='ru'?'Добавить еду':'Add food'}</b><small>{lang==='ru'?'Поиск и фото':'Search and photo'}</small></span>
           </button>
-          <button type="button" onClick={()=>setTab('search')}>
+          <button type="button" onClick={()=>openSearchSection('jf-photo')}>
             <svg className="jf-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.5"/></svg>
             <span>{lang==='ru'?'Фото':'Photo'}</span>
           </button>
-          <button type="button" onClick={()=>{setTab('search');setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);}}>
+          <button type="button" onClick={()=>{setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);openSearchSection('jf-scanner');}}>
             <svg className="jf-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M6 5v14M9 5v14M12 5v14M14 5v14M17 5v14M19 5v14M21 5v14"/></svg>
             <span>{lang==='ru'?'Штрихкод':'Barcode'}</span>
           </button>
@@ -2059,7 +2068,7 @@ async function findBarcode(barcode) {
                     </div>
                     {visibleItems.map(item=><article className="jf-history-item" key={item.id}>
                       <div className="jf-history-info"><b>{item.food_name}</b>
-                        <small>{item.amount_g ?? 100} {lang==='ru'?'г':'g'} · {Math.round(Number(item.energy_kcal || 0))} kcal · Б {Number(item.protein_g || 0).toFixed(1)} · У {Number(item.carbs_g || 0).toFixed(1)} · Ж {Number(item.fat_g || 0).toFixed(1)}</small>
+                        <small>{item.amount_g ?? 100} {lang==='ru'?'г':'g'} · {Math.round(Number(item.energy_kcal || 0))} {lang==='ru'?'ккал':'kcal'} · Б {Number(item.protein_g || 0).toFixed(1)} · У {Number(item.carbs_g || 0).toFixed(1)} · Ж {Number(item.fat_g || 0).toFixed(1)}</small>
                       </div>
                       <div className="jf-history-actions">
                         <button type="button" className="secondary" onClick={()=>addFavoriteToDiary(item)} title={lang==='ru'?'Добавить в выбранный день':'Add to selected day'}>＋</button>
@@ -2255,7 +2264,7 @@ async function findBarcode(barcode) {
           <div style={{fontSize:'48px',marginBottom:'8px'}}>💧</div>
           <p className="muted">{t.waterToday}</p>
           <div style={{fontSize:'42px',fontWeight:800,color:'#a3f36b'}}>
-            {waterTotal.toLocaleString()} <span style={{fontSize:'18px'}}>ml</span>
+            {waterTotal.toLocaleString()} <span style={{fontSize:'18px'}}>{lang==='ru'?'мл':'ml'}</span>
           </div>
           <p className="muted">{(waterTotal/1000).toFixed(2)} л</p>
           <WaterGoal lang={lang} total={waterTotal} goal={nutritionProfile.waterGoal} onChange={waterGoal=>setNutritionProfile(prev=>({...prev,waterGoal}))} />
@@ -2323,8 +2332,87 @@ async function findBarcode(barcode) {
       </>}
 
       {tab==='search' && <>
-        <LocalDishes lang={lang} date={date} busy={busy} onAdd={addDish} />
+        <section className="panel">
+          <div className="search-row">
+            <input placeholder={t.searchPlaceholder} value={query} onChange={e=>{setQuery(e.target.value);setResults([]);setSearchDone(false);}} onKeyDown={e=>e.key==='Enter' && search()} />
+            <button disabled={busy || !query.trim()} onClick={search}>{busy?t.loading:t.searchButton}</button>
+          </div>
 
+          <p className="muted">Open Food Facts · Данные на 100 г. Проверяй информацию на упаковке.</p>
+          <details className="jf-own-food"><summary>{lang==='ru'?'＋ Создать свой продукт':'＋ Create custom food'}</summary>
+            <form onSubmit={savePersonalFood}>
+              <label>{t.food}<input required value={personalFoodDraft.name} onChange={e=>setPersonalFoodDraft({...personalFoodDraft,name:e.target.value})}/></label>
+              <div className="fields">{[['kcal',t.kcal],['protein',t.protein],['carbs',t.carbs],['fat',t.fat]].map(([key,label])=><label key={key}>{label} / 100 г<input type="number" min="0" step="0.1" required={key==='kcal'} value={personalFoodDraft[key]} onChange={e=>setPersonalFoodDraft({...personalFoodDraft,[key]:e.target.value})}/></label>)}</div>
+              <button type="submit">{lang==='ru'?'Сохранить продукт':'Save food'}</button>
+            </form>
+          </details>
+          {personalFoods.length>0 && <div className="jf-own-food-list"><b>{lang==='ru'?'Мои продукты':'My foods'}</b>{personalFoods.map(food=><div key={food.id}><span>{food.name} · {food.kcal} {lang==='ru'?'ккал':'kcal'}</span><button type="button" className="delete" onClick={()=>removePersonalFood(food.id)}>{lang==='ru'?'Удалить':'Remove'}</button></div>)}</div>}
+          {offlinePending.length>0 && <p className="jf-offline-note">{lang==='ru'?`Ожидают синхронизации: ${offlinePending.length}`:`Waiting to sync: ${offlinePending.length}`}</p>}
+          {recentSearches.length>0 && <div className="jf-recent-searches"><div><b>{lang==='ru'?'Недавние запросы':'Recent searches'}</b><button type="button" className="ghost" onClick={()=>{setRecentSearches([]);localStorage.removeItem('jurafit-recent-searches-'+(session?.user?.id || 'guest'));}}>{lang==='ru'?'Очистить':'Clear'}</button></div><div className="jf-recent-chips">{recentSearches.map(term=><button type="button" key={term} disabled={busy} onClick={()=>search(term)}>{term}</button>)}</div></div>}
+          <h3>{t.results}</h3>
+
+          {results.length===0 ? <p className="muted">{searchDone?t.emptySearch:t.searchStart}</p> :
+            results.map((food,i)=><div className="entry" key={i}>
+              <div>
+                <b>{food.name}</b>
+                <p>{food.brand}</p>
+                <small>{food.kcal ?? '—'} {lang==='ru'?'ккал':'kcal'} · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'}</small>
+              </div>
+              <button onClick={()=>selectFood(food)}>{t.addFound}</button>
+            </div>)
+          }
+        </section>
+
+        <section id="jf-scanner" className="panel scanner-panel">
+          <h3>{t.scanner}</h3>
+          <p className="muted">{t.scanHint}</p>
+
+          {!scannerOpen ?
+            <button disabled={scanBusy} onClick={()=>{
+              setScannerMessage('');
+              setBarcodeDraft(null);
+              setScannerOpen(true);
+            }}>
+              {t.startScan}
+            </button> :
+            <button className="secondary" onClick={()=>setScannerOpen(false)}>
+              {t.stopScan}
+            </button>
+          }
+
+          {scannerOpen && <div id="jurafit-reader" style={{width:'100%',maxWidth:'420px',margin:'16px auto',overflow:'hidden',borderRadius:'14px'}} />}
+
+          {scannerMessage && <p className="message">{scannerMessage}</p>}
+
+          {barcodeDraft && <div className="panel" style={{marginTop:'16px'}}>
+            <h3>{t.manualBarcode}</h3>
+            <p className="muted">{t.manualHint}</p>
+            <p className="muted">{t.barcode}: {barcodeDraft.barcode}</p>
+
+            <label>{t.food}
+              <input value={barcodeDraft.food_name} onChange={e=>setBarcodeDraft({...barcodeDraft,food_name:e.target.value})} placeholder={t.food} />
+            </label>
+
+            <div className="fields">
+              {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
+                <label key={key}>
+                  {[t.grams,t.kcal,t.protein,t.carbs,t.fat][i]}
+                  <input type="number" min="0" step="0.1" value={barcodeDraft[key]} onChange={e=>setBarcodeDraft({...barcodeDraft,[key]:e.target.value})} />
+                </label>
+              )}
+            </div>
+
+            <button type="button" onClick={useBarcodeDraft}>{t.useProduct}</button>
+          </div>}
+        </section>
+
+        <details id="jf-dishes" className="jf-fold">
+          <summary className="panel" style={{cursor:'pointer',fontWeight:800}}>{lang==='ru'?'🍲 Местные блюда':'🍲 Local dishes'}</summary>
+          <LocalDishes lang={lang} date={date} busy={busy} onAdd={addDish} />
+        </details>
+
+        <details id="jf-photo" className="jf-fold">
+          <summary className="panel" style={{cursor:'pointer',fontWeight:800}}>📷 {t.photoTitle}</summary>
         <section className="panel">
           <h2>{t.photoTitle}</h2>
           <p className="muted">{t.photoHint}</p>
@@ -2405,7 +2493,7 @@ async function findBarcode(barcode) {
               <button type="button" disabled={photoCorrectionBusy || !photoCorrection.trim()} onClick={searchCorrectedPhotoFood}>{photoCorrectionBusy?t.photoCorrectLoading:t.photoCorrectSearch}</button>
             </div>
             {photoCorrectionResults.map((food,index)=><div className="entry" key={index}>
-              <div style={{minWidth:0,flex:1}}><b>{food.name}</b><small>{food.kcal ?? '—'} kcal · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'} на 100 г</small></div>
+              <div style={{minWidth:0,flex:1}}><b>{food.name}</b><small>{food.kcal ?? '—'} {lang==='ru'?'ккал':'kcal'} · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'} на 100 г</small></div>
               <button type="button" onClick={()=>selectCorrectedPhotoFood(food)}>{t.addFound}</button>
             </div>)}
             {photoCorrectionSearched && photoCorrectionResults.length===0 && !photoCorrectionBusy && <p className="muted">{t.photoCorrectEmpty}</p>}
@@ -2415,88 +2503,19 @@ async function findBarcode(barcode) {
             {t.photoNote}
           </p>
         </section>
-
-        <section className="panel scanner-panel">
-          <h3>{t.scanner}</h3>
-          <p className="muted">{t.scanHint}</p>
-
-          {!scannerOpen ?
-            <button disabled={scanBusy} onClick={()=>{
-              setScannerMessage('');
-              setBarcodeDraft(null);
-              setScannerOpen(true);
-            }}>
-              {t.startScan}
-            </button> :
-            <button className="secondary" onClick={()=>setScannerOpen(false)}>
-              {t.stopScan}
-            </button>
-          }
-
-          {scannerOpen && <div id="jurafit-reader" style={{width:'100%',maxWidth:'420px',margin:'16px auto',overflow:'hidden',borderRadius:'14px'}} />}
-
-          {scannerMessage && <p className="message">{scannerMessage}</p>}
-
-          {barcodeDraft && <div className="panel" style={{marginTop:'16px'}}>
-            <h3>{t.manualBarcode}</h3>
-            <p className="muted">{t.manualHint}</p>
-            <p className="muted">{t.barcode}: {barcodeDraft.barcode}</p>
-
-            <label>{t.food}
-              <input value={barcodeDraft.food_name} onChange={e=>setBarcodeDraft({...barcodeDraft,food_name:e.target.value})} placeholder={t.food} />
-            </label>
-
-            <div className="fields">
-              {['amount_g','energy_kcal','protein_g','carbs_g','fat_g'].map((key,i)=>
-                <label key={key}>
-                  {[t.grams,t.kcal,t.protein,t.carbs,t.fat][i]}
-                  <input type="number" min="0" step="0.1" value={barcodeDraft[key]} onChange={e=>setBarcodeDraft({...barcodeDraft,[key]:e.target.value})} />
-                </label>
-              )}
-            </div>
-
-            <button type="button" onClick={useBarcodeDraft}>{t.useProduct}</button>
-          </div>}
-        </section>
-
-        <section className="panel">
-          <div className="search-row">
-            <input placeholder={t.searchPlaceholder} value={query} onChange={e=>{setQuery(e.target.value);setResults([]);setSearchDone(false);}} onKeyDown={e=>e.key==='Enter' && search()} />
-            <button disabled={busy || !query.trim()} onClick={search}>{busy?t.loading:t.searchButton}</button>
-          </div>
-
-          <p className="muted">Open Food Facts · Данные на 100 г. Проверяй информацию на упаковке.</p>
-          <details className="jf-own-food"><summary>{lang==='ru'?'＋ Создать свой продукт':'＋ Create custom food'}</summary>
-            <form onSubmit={savePersonalFood}>
-              <label>{t.food}<input required value={personalFoodDraft.name} onChange={e=>setPersonalFoodDraft({...personalFoodDraft,name:e.target.value})}/></label>
-              <div className="fields">{[['kcal',t.kcal],['protein',t.protein],['carbs',t.carbs],['fat',t.fat]].map(([key,label])=><label key={key}>{label} / 100 г<input type="number" min="0" step="0.1" required={key==='kcal'} value={personalFoodDraft[key]} onChange={e=>setPersonalFoodDraft({...personalFoodDraft,[key]:e.target.value})}/></label>)}</div>
-              <button type="submit">{lang==='ru'?'Сохранить продукт':'Save food'}</button>
-            </form>
-          </details>
-          {personalFoods.length>0 && <div className="jf-own-food-list"><b>{lang==='ru'?'Мои продукты':'My foods'}</b>{personalFoods.map(food=><div key={food.id}><span>{food.name} · {food.kcal} kcal</span><button type="button" className="delete" onClick={()=>removePersonalFood(food.id)}>{lang==='ru'?'Удалить':'Remove'}</button></div>)}</div>}
-          {offlinePending.length>0 && <p className="jf-offline-note">{lang==='ru'?`Ожидают синхронизации: ${offlinePending.length}`:`Waiting to sync: ${offlinePending.length}`}</p>}
-          {recentSearches.length>0 && <div className="jf-recent-searches"><div><b>{lang==='ru'?'Недавние запросы':'Recent searches'}</b><button type="button" className="ghost" onClick={()=>{setRecentSearches([]);localStorage.removeItem('jurafit-recent-searches-'+(session?.user?.id || 'guest'));}}>{lang==='ru'?'Очистить':'Clear'}</button></div><div className="jf-recent-chips">{recentSearches.map(term=><button type="button" key={term} disabled={busy} onClick={()=>search(term)}>{term}</button>)}</div></div>}
-          <h3>{t.results}</h3>
-
-          {results.length===0 ? <p className="muted">{searchDone?t.emptySearch:t.searchStart}</p> :
-            results.map((food,i)=><div className="entry" key={i}>
-              <div>
-                <b>{food.name}</b>
-                <p>{food.brand}</p>
-                <small>{food.kcal ?? '—'} kcal · Б {food.protein ?? '—'} · У {food.carbs ?? '—'} · Ж {food.fat ?? '—'}</small>
-              </div>
-              <button onClick={()=>selectFood(food)}>{t.addFound}</button>
-            </div>)
-          }
-        </section>
+        </details>
       </>}
 
       {tab==='tools' && <div className="jf-tools-page">
+        <div className="buttons" style={{marginBottom:'14px'}}>
+          {[['progress','Прогресс','Progress'],['workouts','Тренировки','Workouts'],['menu','Меню и покупки','Menu and shopping']].map(([key,ru,en])=><button key={key} type="button" className={toolsTab===key?'':'ghost'} style={toolsTab===key?undefined:{background:'#1a211b',color:'#aeb8b0'}} aria-pressed={toolsTab===key} onClick={()=>setToolsTab(key)}>{lang==='ru'?ru:en}</button>)}
+        </div>
+        <div hidden={toolsTab!=='progress'}>
         <section className="panel">
           <h2>{lang==='ru'?'📈 Прогресс':'📈 Progress'}</h2>
           <div className="summary">
             <div><span>{lang==='ru'?'Калории сегодня':'Calories today'}</span><strong>{Math.round(totals.kcal)}</strong><small>/ {nutritionGoals.kcal}</small></div>
-            <div><span>{lang==='ru'?'Вода сегодня':'Water today'}</span><strong>{waterTotal}</strong><small>ml</small></div>
+            <div><span>{lang==='ru'?'Вода сегодня':'Water today'}</span><strong>{waterTotal}</strong><small>{lang==='ru'?'мл':'ml'}</small></div>
             <div><span>{lang==='ru'?'Тренировок':'Workouts'}</span><strong>{workoutLogs.length}</strong></div>
             <div><span>{lang==='ru'?'Замеров':'Measurements'}</span><strong>{bodyMeasurements.length}</strong></div>
           </div>
@@ -2521,9 +2540,10 @@ async function findBarcode(barcode) {
           <label>{lang==='ru'?'Заметка':'Note'}<input value={measurementDraft.notes} onChange={e=>setMeasurementDraft(v=>({...v,notes:e.target.value}))}/></label>
           <button type="button" disabled={!measurementDraft.weight&&!measurementDraft.waist&&!measurementDraft.chest} onClick={()=>{setBodyMeasurements(prev=>[{...measurementDraft,id:Date.now()},...prev].slice(0,100));setMeasurementDraft(v=>({...v,weight:'',waist:'',chest:'',notes:''}));}}>{lang==='ru'?'Сохранить замер':'Save measurement'}</button>
           <WeightChart lang={lang} measurements={bodyMeasurements} />
-          {bodyMeasurements.slice(0,8).map(item=><div className="entry" key={item.id}><div><b>{item.date}</b><small>{[item.weight&&('⚖ '+item.weight+' kg'),item.waist&&('Талия '+item.waist+' cm'),item.chest&&('Грудь '+item.chest+' cm'),item.notes].filter(Boolean).join(' · ')}</small></div><button className="delete" type="button" onClick={()=>setBodyMeasurements(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
+          {bodyMeasurements.slice(0,8).map(item=><div className="entry" key={item.id}><div><b>{item.date}</b><small>{[item.weight&&('⚖ '+item.weight+(lang==='ru'?' кг':' kg')),item.waist&&((lang==='ru'?'Талия ':'Waist ')+item.waist+(lang==='ru'?' см':' cm')),item.chest&&((lang==='ru'?'Грудь ':'Chest ')+item.chest+(lang==='ru'?' см':' cm')),item.notes].filter(Boolean).join(' · ')}</small></div><button className="delete" type="button" onClick={()=>setBodyMeasurements(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
         </section>
-
+        </div>
+        <div hidden={toolsTab!=='workouts'}>
         <section className="panel">
           <h2>{lang==='ru'?'🏋️ Дневник тренировок':'🏋️ Workout log'}</h2>
           <div className="fields">
@@ -2534,7 +2554,30 @@ async function findBarcode(barcode) {
           </div>
           <label>{lang==='ru'?'Заметка':'Note'}<input value={workoutDraft.notes} onChange={e=>setWorkoutDraft(v=>({...v,notes:e.target.value}))}/></label>
           <button type="button" disabled={!workoutDraft.name.trim()} onClick={()=>{setWorkoutLogs(prev=>[{...workoutDraft,id:Date.now(),date:today()},...prev].slice(0,200));setWorkoutDraft(v=>({...v,name:'',notes:''}));}}>{lang==='ru'?'Добавить упражнение':'Add exercise'}</button>
-          {workoutLogs.slice(0,15).map(item=><div className="entry" key={item.id}><div><b>{item.name}</b><small>{item.date} · {item.sets} × {item.reps}{item.weight?' · '+item.weight+' kg':''}{item.notes?' · '+item.notes:''}</small></div><button className="delete" type="button" onClick={()=>setWorkoutLogs(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
+          {workoutLogs.slice(0,15).map(item=><div className="entry" key={item.id}><div><b>{item.name}</b><small>{item.date} · {item.sets} × {item.reps}{item.weight?' · '+item.weight+(lang==='ru'?' кг':' kg'):''}{item.notes?' · '+item.notes:''}</small></div><button className="delete" type="button" onClick={()=>setWorkoutLogs(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
+        </section>
+        </div>
+        <div hidden={toolsTab!=='menu'}>
+        <section className="panel jf-menu-generator">
+          <div className="jf-menu-gen-head"><span>✦</span><div><h2>{lang==='ru'?'🍽 Генератор меню на день':'🍽 Daily menu generator'}</h2><p className="muted">{lang==='ru'?'Идеи блюд с учётом предпочтений, избранного и продуктов, которых ты избегаешь.':'Meal ideas based on your preferences, favorites and foods you avoid.'}</p></div></div>
+          <button type="button" onClick={generateDailyMenu} className="jf-generate-button">✦ {lang==='ru'?'Составить меню':'Generate a menu'}</button>
+          {generatedMealPlan && <div className="jf-generated-list">
+            {['breakfast','lunch','dinner','snack'].map(type=><div className="jf-generated-meal" key={type}>
+              <div><small>{t[type]}</small><b>{generatedMealPlan[type]}</b><span>{lang==='ru'?'Ингредиенты можно менять по вкусу':'Ingredients can be adjusted to taste'}</span></div>
+              <button type="button" className="secondary" onClick={()=>useGeneratedMeal(type)}>{lang==='ru'?'В дневник':'To diary'}</button>
+            </div>)}
+            <button type="button" className="secondary" onClick={()=>{setMealPlanDraft(generatedMealPlan);setMealPlan(prev=>({...prev,[date]:{...generatedMealPlan}}));setMessage(lang==='ru'?'✓ Меню сохранено в планировщике':'✓ Menu saved to planner');}}>{lang==='ru'?'Сохранить меню на выбранную дату':'Save menu for selected date'}</button>
+          </div>}
+          <small className="jf-menu-gen-note">{lang==='ru'?'Это идеи, а не строгий рацион. Порции и состав выбирай по аппетиту, доступности продуктов и своим потребностям.':'These are ideas, not a strict diet. Choose portions and ingredients based on appetite, availability and your needs.'}</small>
+        </section>
+
+        <section className="panel">
+          <h2>{lang==='ru'?'🗓 Планировщик питания':'🗓 Meal planner'}</h2>
+          <p className="muted">{lang==='ru'?'Заполни план на выбранную дату.':'Plan meals for the selected date.'}</p>
+          <label>{lang==='ru'?'Дата плана':'Plan date'}<input type="date" value={date} onChange={e=>{setDate(e.target.value);setMealPlanDraft(mealPlan[e.target.value]||{breakfast:'',lunch:'',dinner:'',snack:''});}}/></label>
+          {['breakfast','lunch','dinner','snack'].map(type=><label key={type}>{t[type]}<input value={mealPlanDraft[type]} onChange={e=>setMealPlanDraft(v=>({...v,[type]:e.target.value}))} placeholder={lang==='ru'?'Что планируешь съесть?':'What do you plan to eat?'}/></label>)}
+          <button type="button" onClick={()=>setMealPlan(prev=>({...prev,[date]:{...mealPlanDraft}}))}>{lang==='ru'?'Сохранить план':'Save plan'}</button>
+          {mealPlan[date] && <div className="jf-plan-preview">{['breakfast','lunch','dinner','snack'].filter(type=>mealPlan[date][type]).map(type=><p key={type}><b>{t[type]}:</b> {mealPlan[date][type]}</p>)}</div>}
         </section>
 
         <section className="panel jf-shopping-panel">
@@ -2557,28 +2600,7 @@ async function findBarcode(barcode) {
           </> : <p className="muted">{lang==='ru'?'Список пока пуст. Составь меню на неделю или добавь продукты вручную.':'Your list is empty. Generate it from a weekly menu or add items manually.'}</p>}
           <small className="jf-menu-gen-note">{lang==='ru'?'Список сохраняется в аккаунте и синхронизируется между устройствами. Для неизвестных блюд добавляется название блюда целиком — ингредиенты не угадываются.':'The list syncs with your account. For unrecognized dishes, the dish name is kept as one item rather than guessing ingredients.'}</small>
         </section>
-
-        <section className="panel jf-menu-generator">
-          <div className="jf-menu-gen-head"><span>✦</span><div><h2>{lang==='ru'?'🍽 Генератор меню на день':'🍽 Daily menu generator'}</h2><p className="muted">{lang==='ru'?'Идеи блюд с учётом предпочтений, избранного и продуктов, которых ты избегаешь.':'Meal ideas based on your preferences, favorites and foods you avoid.'}</p></div></div>
-          <button type="button" onClick={generateDailyMenu} className="jf-generate-button">✦ {lang==='ru'?'Составить меню':'Generate a menu'}</button>
-          {generatedMealPlan && <div className="jf-generated-list">
-            {['breakfast','lunch','dinner','snack'].map(type=><div className="jf-generated-meal" key={type}>
-              <div><small>{t[type]}</small><b>{generatedMealPlan[type]}</b><span>{lang==='ru'?'Ингредиенты можно менять по вкусу':'Ingredients can be adjusted to taste'}</span></div>
-              <button type="button" className="secondary" onClick={()=>useGeneratedMeal(type)}>{lang==='ru'?'В дневник':'To diary'}</button>
-            </div>)}
-            <button type="button" className="secondary" onClick={()=>{setMealPlanDraft(generatedMealPlan);setMealPlan(prev=>({...prev,[date]:{...generatedMealPlan}}));setMessage(lang==='ru'?'✓ Меню сохранено в планировщике':'✓ Menu saved to planner');}}>{lang==='ru'?'Сохранить меню на выбранную дату':'Save menu for selected date'}</button>
-          </div>}
-          <small className="jf-menu-gen-note">{lang==='ru'?'Это идеи, а не строгий рацион. Порции и состав выбирай по аппетиту, доступности продуктов и своим потребностям.':'These are ideas, not a strict diet. Choose portions and ingredients based on appetite, availability and your needs.'}</small>
-        </section>
-
-        <section className="panel">
-          <h2>{lang==='ru'?'🗓 Планировщик питания':'🗓 Meal planner'}</h2>
-          <p className="muted">{lang==='ru'?'Заполни план на выбранную дату.':'Plan meals for the selected date.'}</p>
-          <label>{lang==='ru'?'Дата плана':'Plan date'}<input type="date" value={date} onChange={e=>{setDate(e.target.value);setMealPlanDraft(mealPlan[e.target.value]||{breakfast:'',lunch:'',dinner:'',snack:''});}}/></label>
-          {['breakfast','lunch','dinner','snack'].map(type=><label key={type}>{t[type]}<input value={mealPlanDraft[type]} onChange={e=>setMealPlanDraft(v=>({...v,[type]:e.target.value}))} placeholder={lang==='ru'?'Что планируешь съесть?':'What do you plan to eat?'}/></label>)}
-          <button type="button" onClick={()=>setMealPlan(prev=>({...prev,[date]:{...mealPlanDraft}}))}>{lang==='ru'?'Сохранить план':'Save plan'}</button>
-          {mealPlan[date] && <div className="jf-plan-preview">{['breakfast','lunch','dinner','snack'].filter(type=>mealPlan[date][type]).map(type=><p key={type}><b>{t[type]}:</b> {mealPlan[date][type]}</p>)}</div>}
-        </section>
+        </div>
       </div>}
 
       {tab==='statistics' && <section className="panel">
@@ -2702,6 +2724,11 @@ async function findBarcode(barcode) {
           </div>
         </div>
         <p className="muted" style={{fontSize:'12px'}}>{lang==='ru'?'Имя и настройки привязаны к аккаунту. Данные дневника, вода и избранное хранятся отдельно в облачной базе.':'Your name and preferences are linked to your account. Diary, water and favorites are stored separately in the cloud database.'}</p>
+        <div style={{display:'flex',flexWrap:'wrap',gap:'8px',marginBottom:'14px'}}>
+          {!appInstalled && <button type="button" className="ghost" onClick={()=>{setProfileOpen(false);handleInstallApp();}}>{t.installApp}</button>}
+          <button type="button" className="ghost" onClick={()=>setLang(lang==='ru'?'en':'ru')}>{lang==='ru'?'Язык: English':'Language: Русский'}</button>
+          <button type="button" className="ghost" onClick={()=>{setProfileOpen(false);supabase.auth.signOut();}}>{t.logout}</button>
+        </div>
         <div className="buttons" style={{display:'flex',gap:'10px'}}>
           <button type="button" disabled={profileBusy || !profileNameDraft.trim()} onClick={saveProfileName} style={{flex:1}}>{profileBusy?(lang==='ru'?'Сохранение…':'Saving…'):(lang==='ru'?'Сохранить':'Save')}</button>
           <button type="button" className="secondary" disabled={profileBusy} onClick={()=>setProfileOpen(false)} style={{flex:1}}>{t.cancel}</button>
@@ -2768,8 +2795,8 @@ async function findBarcode(barcode) {
 
     {quickMenuOpen && <div className="jf-fab-menu">
       <button type="button" onClick={()=>{setTab('search');setQuickMenuOpen(false);}}><span>⌕</span>{lang==='ru'?'Найти продукт':'Search food'}</button>
-      <button type="button" onClick={()=>{setTab('search');setQuickMenuOpen(false);}}><span>▧</span>{lang==='ru'?'Добавить по фото':'Add from photo'}</button>
-      <button type="button" onClick={()=>{setTab('search');setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);setQuickMenuOpen(false);}}><span>▥</span>{lang==='ru'?'Сканировать штрихкод':'Scan barcode'}</button>
+      <button type="button" onClick={()=>openSearchSection('jf-photo')}><span>▧</span>{lang==='ru'?'Добавить по фото':'Add from photo'}</button>
+      <button type="button" onClick={()=>{setScannerMessage('');setBarcodeDraft(null);setScannerOpen(true);openSearchSection('jf-scanner');}}><span>▥</span>{lang==='ru'?'Сканировать штрихкод':'Scan barcode'}</button>
     </div>}
     {session && <button type="button" className={'jf-fab '+(quickMenuOpen?'is-open':'')} onClick={()=>setQuickMenuOpen(v=>!v)} aria-label={lang==='ru'?'Добавить':'Add'}>{quickMenuOpen?'×':'＋'}</button>}
     {message && <p className="message">{message}</p>}

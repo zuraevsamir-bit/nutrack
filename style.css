@@ -1174,3 +1174,8 @@ button:disabled { opacity:.55;cursor:not-allowed; }
 .jf-shopping-item>button{min-height:30px;padding:4px 9px}
 .jf-shopping-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .jf-shopping-actions button{flex:1;min-width:130px;font-size:11px}
+
+/* Свёрнутые блоки на вкладке поиска */
+.jf-fold { margin-bottom: 14px; }
+.jf-fold > summary { margin-bottom: 8px; }
+.jf-fold > section h2 { display: none; }

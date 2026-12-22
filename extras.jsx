@@ -74,7 +74,7 @@ export function WaterGoal({lang,total,goal,onChange}) {
 
   return <div style={{margin:'12px 0'}}>
     <div style={{display:'flex',justifyContent:'space-between',fontSize:'13px',marginBottom:'6px'}}>
-      <b>{tr('Цель на день','Daily goal')}: {target} ml</b><span>{percent}%</span>
+      <b>{tr('Цель на день','Daily goal')}: {target} {tr('мл','ml')}</b><span>{percent}%</span>
     </div>
     <div style={{height:'8px',borderRadius:'99px',background:'rgba(255,255,255,.09)',overflow:'hidden'}}>
       <div style={{height:'100%',width:percent+'%',background:'#a3f36b',transition:'width .25s'}} />
