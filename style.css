@@ -1098,3 +1098,17 @@ button:focus-visible,.jf-nav button:focus-visible {
 .jf-own-food-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #29332b;font-size:12px}
 .jf-own-food-list button{padding:7px 9px;font-size:11px}
 .jf-offline-note{padding:10px 12px;border:1px solid #52643c;border-radius:12px;background:rgba(197,255,85,.08);color:var(--jf-lime);font-size:12px}
+
+
+/* Final interaction polish */
+.panel { transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease; }
+.panel:hover { border-color:#3b4c3d; }
+button,input,select,textarea { transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease; }
+button:not(:disabled):active { transform:translateY(1px) scale(.985); }
+button:disabled { opacity:.55;cursor:not-allowed; }
+.entry,.jf-template-item,.jf-history-item { transition:background-color .18s ease; }
+.entry:hover,.jf-template-item:hover,.jf-history-item:hover { background:rgba(255,255,255,.018); }
+.jf-own-food-list>div span { min-width:0;overflow-wrap:anywhere; }
+@media(prefers-reduced-motion:reduce) {
+  .panel,button,input,select,textarea,.entry,.jf-template-item,.jf-history-item { transition:none!important; }
+}
