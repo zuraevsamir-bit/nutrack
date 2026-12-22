@@ -52,6 +52,7 @@ async function recognizeFoodPhoto(file) {
   const classifier = await foodClassifierPromise;
   const originalUrl = URL.createObjectURL(file);
   let cropUrl = null;
+  let flipUrl = null;
 
   try {
     const originalResults = await classifier(originalUrl,{top_k:10});
@@ -79,6 +80,19 @@ async function recognizeFoodPhoto(file) {
       if (cropBlob) {
         cropUrl = URL.createObjectURL(cropBlob);
         cropResults = await classifier(cropUrl,{top_k:10});
+        const flippedCanvas=document.createElement('canvas');
+        flippedCanvas.width=384;
+        flippedCanvas.height=384;
+        const flippedContext=flippedCanvas.getContext('2d');
+        flippedContext.translate(384,0);
+        flippedContext.scale(-1,1);
+        flippedContext.drawImage(canvas,0,0);
+        const flippedBlob=await new Promise(resolve=>flippedCanvas.toBlob(resolve,'image/jpeg',0.88));
+        if (flippedBlob) {
+          flipUrl=URL.createObjectURL(flippedBlob);
+          const flippedResults=await classifier(flipUrl,{top_k:10});
+          cropResults=[...cropResults,...flippedResults.map(item=>({...item,score:(item.score||0)*0.65}))];
+        }
       }
     } catch (cropError) {
       console.warn('Center-crop recognition skipped:',cropError);
@@ -102,6 +116,7 @@ async function recognizeFoodPhoto(file) {
   } finally {
     URL.revokeObjectURL(originalUrl);
     if (cropUrl) URL.revokeObjectURL(cropUrl);
+    if (flipUrl) URL.revokeObjectURL(flipUrl);
   }
 }
 
@@ -563,7 +578,7 @@ async function findBarcode(barcode) {
       setProfileSync(error?'error':'synced');
     },500);
     return ()=>clearTimeout(timer);
-  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan]);
+  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan,personalFoods]);
 
   useEffect(()=>{
     const user=session?.user;
@@ -1331,8 +1346,10 @@ async function findBarcode(barcode) {
       const local=personalFoods.filter(food=>food.name.toLocaleLowerCase().includes(term));
       setResults([...local,...remote.filter(food=>!local.some(item=>item.name.toLocaleLowerCase()===food.name.toLocaleLowerCase()))]);
     } catch {
-      setMessage('Не удалось выполнить поиск. Попробуй позже.');
-      setResults([]);
+      const term=query.trim().toLocaleLowerCase();
+      const local=personalFoods.filter(food=>food.name.toLocaleLowerCase().includes(term));
+      setResults(local);
+      setMessage(local.length ? '' : (lang==='ru'?'Поиск недоступен без интернета.':'Search is unavailable offline.'));
     } finally {
       setBusy(false);
     }
