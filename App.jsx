@@ -424,6 +424,9 @@ async function findBarcode(barcode) {
   const [editBusy,setEditBusy] = useState(false);
 
   const [favorites,setFavorites] = useState([]);
+  const [personalFoods,setPersonalFoods] = useState([]);
+  const [personalFoodDraft,setPersonalFoodDraft] = useState({name:'',kcal:'',protein:'',carbs:'',fat:''});
+  const [offlinePending,setOfflinePending] = useState([]);
   const [favoritesBusy,setFavoritesBusy] = useState(false);
 
   const [photoFile,setPhotoFile] = useState(null);
@@ -508,6 +511,8 @@ async function findBarcode(barcode) {
       setBodyMeasurements(Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[]);
       setWorkoutLogs(Array.isArray(meta.workoutLogs)?meta.workoutLogs:[]);
       setMealPlan(meta.mealPlan && typeof meta.mealPlan==='object'?meta.mealPlan:{});
+      setPersonalFoods(Array.isArray(meta.personalFoods)?meta.personalFoods:[]);
+      try { setOfflinePending(JSON.parse(localStorage.getItem('jurafit-pending-'+userId) || '[]')); } catch { setOfflinePending([]); }
       setNutritionGoals(nextGoals);
       setGoalsDraft(nextGoals);
       setMealRoutine(routine);
@@ -522,8 +527,8 @@ async function findBarcode(barcode) {
           JSON.stringify(meta.photoCorrections || {})!==JSON.stringify(corrections) ||
           meta.lang!==nextLang ||
           JSON.stringify(meta.nutritionGoals || {})!==JSON.stringify(nextGoals) ||
-          JSON.stringify(meta.nutritionProfile || {})!==JSON.stringify(nextNutritionProfile) || !Array.isArray(meta.bodyMeasurements) || !Array.isArray(meta.workoutLogs) || !meta.mealPlan) {
-        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile,bodyMeasurements:Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[],workoutLogs:Array.isArray(meta.workoutLogs)?meta.workoutLogs:[],mealPlan:meta.mealPlan || {}}}});
+          JSON.stringify(meta.nutritionProfile || {})!==JSON.stringify(nextNutritionProfile) || !Array.isArray(meta.bodyMeasurements) || !Array.isArray(meta.workoutLogs) || !meta.mealPlan || !Array.isArray(meta.personalFoods)) {
+        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile,bodyMeasurements:Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[],workoutLogs:Array.isArray(meta.workoutLogs)?meta.workoutLogs:[],mealPlan:meta.mealPlan || {},personalFoods:Array.isArray(meta.personalFoods)?meta.personalFoods:[]}}}});
         if (cancelled) return;
         if (saveError) {
           setProfileSync('error');
@@ -554,7 +559,7 @@ async function findBarcode(barcode) {
       const {data:{user}}=await supabase.auth.getUser();
       if (!user || user.id!==userId) return;
       const current=user.user_metadata?.jurafit_preferences || {};
-      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan}}});
+      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan,personalFoods}}});
       setProfileSync(error?'error':'synced');
     },500);
     return ()=>clearTimeout(timer);
@@ -885,6 +890,34 @@ async function findBarcode(barcode) {
     }
   }
 
+  useEffect(()=>{
+    const userId=session?.user?.id;
+    if (!userId || !supabase) return;
+    const syncPending=async()=>{
+      if (!navigator.onLine) return;
+      const key='jurafit-pending-'+userId;
+      let queued=[];
+      try { queued=JSON.parse(localStorage.getItem(key)||'[]'); } catch { queued=[]; }
+      if (!queued.length) { setOfflinePending([]); return; }
+      const remaining=[];
+      for (const item of queued) {
+        const {_localId,...payload}=item;
+        const {error}=await supabase.from('food_entries').insert(payload);
+        if (error) remaining.push(item);
+      }
+      localStorage.setItem(key,JSON.stringify(remaining));
+      setOfflinePending(remaining);
+      if (remaining.length!==queued.length) {
+        await loadEntries(userId,date);
+        await loadStats(userId,period);
+        setMessage(lang==='ru'?'Офлайн-записи синхронизированы':'Offline entries synced');
+      }
+    };
+    window.addEventListener('online',syncPending);
+    syncPending();
+    return ()=>window.removeEventListener('online',syncPending);
+  },[session?.user?.id,date,period,lang]);
+
   async function loadFavorites(userId) {
     setFavoritesBusy(true);
 
@@ -1132,6 +1165,16 @@ async function findBarcode(barcode) {
     };
 
     try {
+      if (!navigator.onLine) {
+        const key='jurafit-pending-'+session.user.id;
+        const queued=(()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}})();
+        const next=[...queued,{...payload,_localId:Date.now()}];
+        localStorage.setItem(key,JSON.stringify(next));
+        setOfflinePending(next);
+        setForm(initialForm);
+        setMessage(lang==='ru'?'Сохранено на устройстве. Отправим при подключении к интернету.':'Saved on this device. It will sync when you are online.');
+        return;
+      }
       const {error} = await supabase.from('food_entries').insert(payload);
 
       if (error) setMessage(error.message);
@@ -1265,6 +1308,17 @@ async function findBarcode(barcode) {
     }
   }
 
+  function savePersonalFood(e) {
+    e.preventDefault();
+    const name=personalFoodDraft.name.trim();
+    if (!name || !Number.isFinite(Number(personalFoodDraft.kcal)) || Number(personalFoodDraft.kcal)<0) return;
+    const item={id:Date.now(),name,kcal:Number(personalFoodDraft.kcal),protein:personalFoodDraft.protein===''?null:Number(personalFoodDraft.protein),carbs:personalFoodDraft.carbs===''?null:Number(personalFoodDraft.carbs),fat:personalFoodDraft.fat===''?null:Number(personalFoodDraft.fat),brand:lang==='ru'?'Мой продукт':'My food'};
+    setPersonalFoods(current=>[item,...current.filter(food=>food.name.toLowerCase()!==name.toLowerCase())].slice(0,100));
+    setPersonalFoodDraft({name:'',kcal:'',protein:'',carbs:'',fat:''});
+    setMessage(lang==='ru'?'Свой продукт сохранён':'Custom food saved');
+  }
+  function removePersonalFood(id) { setPersonalFoods(current=>current.filter(food=>food.id!==id)); }
+
   async function search() {
     if (!query.trim()) return;
     setBusy(true);
@@ -1272,7 +1326,10 @@ async function findBarcode(barcode) {
     setMessage('');
 
     try {
-      setResults(await findFoods(query));
+      const remote=await findFoods(query);
+      const term=query.trim().toLocaleLowerCase();
+      const local=personalFoods.filter(food=>food.name.toLocaleLowerCase().includes(term));
+      setResults([...local,...remote.filter(food=>!local.some(item=>item.name.toLocaleLowerCase()===food.name.toLocaleLowerCase()))]);
     } catch {
       setMessage('Не удалось выполнить поиск. Попробуй позже.');
       setResults([]);
@@ -2183,6 +2240,15 @@ async function findBarcode(barcode) {
           </div>
 
           <p className="muted">Open Food Facts · Данные на 100 г. Проверяй информацию на упаковке.</p>
+          <details className="jf-own-food"><summary>{lang==='ru'?'＋ Создать свой продукт':'＋ Create custom food'}</summary>
+            <form onSubmit={savePersonalFood}>
+              <label>{t.food}<input required value={personalFoodDraft.name} onChange={e=>setPersonalFoodDraft({...personalFoodDraft,name:e.target.value})}/></label>
+              <div className="fields">{[['kcal',t.kcal],['protein',t.protein],['carbs',t.carbs],['fat',t.fat]].map(([key,label])=><label key={key}>{label} / 100 г<input type="number" min="0" step="0.1" required={key==='kcal'} value={personalFoodDraft[key]} onChange={e=>setPersonalFoodDraft({...personalFoodDraft,[key]:e.target.value})}/></label>)}</div>
+              <button type="submit">{lang==='ru'?'Сохранить продукт':'Save food'}</button>
+            </form>
+          </details>
+          {personalFoods.length>0 && <div className="jf-own-food-list"><b>{lang==='ru'?'Мои продукты':'My foods'}</b>{personalFoods.map(food=><div key={food.id}><span>{food.name} · {food.kcal} kcal</span><button type="button" className="delete" onClick={()=>removePersonalFood(food.id)}>{lang==='ru'?'Удалить':'Remove'}</button></div>)}</div>}
+          {offlinePending.length>0 && <p className="jf-offline-note">{lang==='ru'?`Ожидают синхронизации: ${offlinePending.length}`:`Waiting to sync: ${offlinePending.length}`}</p>}
           <h3>{t.results}</h3>
 
           {results.length===0 ? <p className="muted">{searchDone?t.emptySearch:t.searchStart}</p> :
