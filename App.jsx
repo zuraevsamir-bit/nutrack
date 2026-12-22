@@ -40,6 +40,7 @@ const unscaleNutrition = (value,amount) => {
 
 let foodClassifierPromise = null;
 const offlineSyncLocks = new Set();
+const createUuid = () => window.crypto?.randomUUID ? window.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&0x3|0x8)).toString(16);});
 
 async function recognizeFoodPhoto(file) {
   if (!foodClassifierPromise) {
@@ -946,7 +947,7 @@ async function findBarcode(barcode) {
       try {
         for (const item of queued) {
           const {_localId,...storedPayload}=item;
-          const payload={...storedPayload,id:storedPayload.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`)};
+          const payload={...storedPayload,id:storedPayload.id || (createUuid())};
           const {error}=await supabase.from('food_entries').upsert(payload,{onConflict:'id',ignoreDuplicates:true});
           if (error) remaining.push({...payload,_localId:item._localId || Date.now()});
           else synced++;
@@ -1199,7 +1200,7 @@ async function findBarcode(barcode) {
   function queueOfflineFood(payload) {
     const key='jurafit-pending-'+session.user.id;
     const queued=(()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}})();
-    const safePayload={...payload,id:payload.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`)};
+    const safePayload={...payload,id:payload.id || (createUuid())};
     const next=[...queued.filter(item=>item.id!==safePayload.id),{...safePayload,_localId:Date.now()}];
     localStorage.setItem(key,JSON.stringify(next));
     setOfflinePending(next);
@@ -1223,7 +1224,7 @@ async function findBarcode(barcode) {
       fat_g:scaleNutrition(form.fat_g,form.amount_g),
       meal_type:form.meal_type || 'snack',
       consumed_at:new Date(date+'T12:00:00').toISOString(),
-      id:window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`
+      id:createUuid()
     };
 
     try {
