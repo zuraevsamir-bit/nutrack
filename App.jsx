@@ -508,6 +508,9 @@ async function findBarcode(barcode) {
       setBodyMeasurements(Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[]);
       setWorkoutLogs(Array.isArray(meta.workoutLogs)?meta.workoutLogs:[]);
       setMealPlan(meta.mealPlan && typeof meta.mealPlan==='object'?meta.mealPlan:{});
+      setBodyMeasurements(Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[]);
+      setWorkoutLogs(Array.isArray(meta.workoutLogs)?meta.workoutLogs:[]);
+      setMealPlan(meta.mealPlan && typeof meta.mealPlan==='object'?meta.mealPlan:{});
       setNutritionGoals(nextGoals);
       setGoalsDraft(nextGoals);
       setMealRoutine(routine);
