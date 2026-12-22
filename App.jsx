@@ -358,6 +358,12 @@ async function findBarcode(barcode) {
   const [nutritionGoals,setNutritionGoals] = useState({kcal:2000,protein:120,carbs:250,fat:70});
   const [goalsDraft,setGoalsDraft] = useState({kcal:2000,protein:120,carbs:250,fat:70});
   const [nutritionProfile,setNutritionProfile] = useState({goal:'maintain',preferredFoods:'',avoidFoods:''});
+  const [bodyMeasurements,setBodyMeasurements] = useState([]);
+  const [workoutLogs,setWorkoutLogs] = useState([]);
+  const [mealPlan,setMealPlan] = useState({});
+  const [measurementDraft,setMeasurementDraft] = useState({date:today(),weight:'',waist:'',chest:'',notes:''});
+  const [workoutDraft,setWorkoutDraft] = useState({name:'',sets:'3',reps:'10',weight:'',notes:''});
+  const [mealPlanDraft,setMealPlanDraft] = useState({breakfast:'',lunch:'',dinner:'',snack:''});
   const t = translations[lang];
   const [installPrompt,setInstallPrompt] = useState(null);
   const [installMessage,setInstallMessage] = useState('');
@@ -499,6 +505,9 @@ async function findBarcode(barcode) {
       const nextGoals={kcal:2000,protein:120,carbs:250,fat:70,...(meta.nutritionGoals || {})};
       const nextNutritionProfile={goal:'maintain',preferredFoods:'',avoidFoods:'',...(meta.nutritionProfile || {})};
       setNutritionProfile(nextNutritionProfile);
+      setBodyMeasurements(Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[]);
+      setWorkoutLogs(Array.isArray(meta.workoutLogs)?meta.workoutLogs:[]);
+      setMealPlan(meta.mealPlan && typeof meta.mealPlan==='object'?meta.mealPlan:{});
       setNutritionGoals(nextGoals);
       setGoalsDraft(nextGoals);
       setMealRoutine(routine);
@@ -541,11 +550,11 @@ async function findBarcode(barcode) {
       const {data:{user}}=await supabase.auth.getUser();
       if (!user || user.id!==userId) return;
       const current=user.user_metadata?.jurafit_preferences || {};
-      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile}}});
+      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan}}});
       setProfileSync(error?'error':'synced');
     },500);
     return ()=>clearTimeout(timer);
-  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile]);
+  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan]);
 
   useEffect(()=>{
     const user=session?.user;
@@ -1646,6 +1655,7 @@ async function findBarcode(barcode) {
         <button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')} aria-label={t.favorites}><span className="jf-nav-icon">☆</span><small>{lang==='ru'?'Избранное':'Saved'}</small></button>
         <button className={tab==='water'?'active':''} onClick={()=>setTab('water')} aria-label={t.water}><span className="jf-nav-icon">◉</span><small>{t.water}</small></button>
         <button className={tab==='statistics'?'active':''} onClick={()=>setTab('statistics')} aria-label={t.statistics}><span className="jf-nav-icon">▥</span><small>{lang==='ru'?'Стат.':'Stats'}</small></button>
+        <button className={tab==='tools'?'active':''} onClick={()=>setTab('tools')} aria-label={lang==='ru'?'Прогресс и тренировки':'Progress and workouts'}><span className="jf-nav-icon">✚</span><small>{lang==='ru'?'Ещё':'More'}</small></button>
       </nav>
 
       {tab==='calendar' && <section className="panel">
