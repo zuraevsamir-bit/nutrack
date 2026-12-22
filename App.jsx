@@ -145,6 +145,7 @@ const translations = {
     noStats:'За этот период записей пока нет',
     entriesCount:'Всего записей', period:'Период',
     kcalChart:'Калории по дням',
+    weeklyReport:'Итоги недели', reportFoodDays:'Дней с записями еды', reportFoodEntries:'Записей о еде', reportWaterAverage:'Средний объём воды в день', reportMostActive:'Самый активный день', reportNoWater:'Нет записей о воде за неделю',
     scanner:'Сканер штрихкода',
     startScan:'Включить камеру',
     stopScan:'Остановить камеру',
@@ -227,6 +228,7 @@ const translations = {
     noStats:'No entries during this period',
     entriesCount:'Total entries', period:'Period',
     kcalChart:'Calories by day',
+    weeklyReport:'Weekly overview', reportFoodDays:'Days with food entries', reportFoodEntries:'Food entries', reportWaterAverage:'Average water per day', reportMostActive:'Most active day', reportNoWater:'No water entries this week',
     scanner:'Barcode scanner',
     startScan:'Start camera',
     stopScan:'Stop camera',
@@ -2216,6 +2218,18 @@ async function findBarcode(barcode) {
             <div><span>{t.activeDays}</span><strong>{stats.days}</strong><small>/ {period}</small></div>
             <div><span>{t.entriesCount}</span><strong>{stats.count}</strong></div>
             <div><span>{t.average} · {t.protein}</span><strong>{stats.average.protein.toFixed(1)}</strong><small>g</small></div>
+          </section>
+
+          <section style={{marginTop:'18px',padding:'16px',borderRadius:'16px',background:'rgba(163,243,107,.07)',border:'1px solid rgba(163,243,107,.2)'}}>
+            <h3 style={{marginTop:0}}>{t.weeklyReport}</h3>
+            <div className="summary">
+              <div><span>{t.reportFoodDays}</span><strong>{stats.list.filter(day=>day.count>0).length}</strong><small>/ 7</small></div>
+              <div><span>{t.reportFoodEntries}</span><strong>{stats.list.reduce((sum,day)=>sum+day.count,0)}</strong></div>
+              <div><span>{t.reportWaterAverage}</span><strong>{Math.round(waterWeekStats.reduce((sum,day)=>sum+day.total,0)/7)}</strong><small>ml</small></div>
+            </div>
+            {stats.list.some(day=>day.count>0) && <p className="muted" style={{marginBottom:0}}>{t.reportMostActive}: <b>{shortDate(stats.list.reduce((best,day)=>day.count>best.count?day:best,stats.list[0]).date)}</b></p>}
+            {waterWeekBusy && <p className="muted">{t.loading}</p>}
+            {!waterWeekBusy && waterWeekStats.every(day=>day.total===0) && <p className="muted">{t.reportNoWater}</p>}
           </section>
 
           {stats.count===0 ? <p className="muted">{t.noStats}</p> : <>
