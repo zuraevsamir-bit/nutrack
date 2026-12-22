@@ -4,6 +4,7 @@ import { pipeline } from '@huggingface/transformers';
 import { supabase, supabaseConfigured, openedFromRecoveryLink } from './supabase';
 import { authErrorText, ForgotPassword, NewPassword, WaterGoal, WeightChart, ExportDiary } from './extras';
 import GoalCalculator from './GoalCalculator';
+import LocalDishes from './LocalDishes';
 
 const today = () => {
   const d = new Date();
@@ -1322,9 +1323,6 @@ async function findBarcode(barcode) {
     e.preventDefault();
     if (!session?.user) return;
 
-    setBusy(true);
-    setMessage('');
-
     const payload = {
       user_id:session.user.id,
       food_name:form.food_name.trim(),
@@ -1338,10 +1336,22 @@ async function findBarcode(barcode) {
       id:createUuid()
     };
 
+    await saveEntry(payload,()=>setForm(initialForm));
+  }
+
+  async function addDish(entry) {
+    if (!session?.user) return;
+    await saveEntry({...entry,user_id:session.user.id,consumed_at:new Date(date+'T12:00:00').toISOString(),id:createUuid()});
+  }
+
+  async function saveEntry(payload,onSaved) {
+    setBusy(true);
+    setMessage('');
+
     try {
       if (!navigator.onLine) {
         queueOfflineFood(payload);
-        setForm(initialForm);
+        onSaved?.();
         setMessage(lang==='ru'?'Сохранено на устройстве. Отправим при подключении к интернету.':'Saved on this device. It will sync when you are online.');
         return;
       }
@@ -1349,11 +1359,11 @@ async function findBarcode(barcode) {
 
       if (error && /fetch|network|timeout|connection|offline/i.test(error.message || '')) {
         queueOfflineFood(payload);
-        setForm(initialForm);
+        onSaved?.();
         setMessage(lang==='ru'?'Связь прервалась. Запись сохранена и будет синхронизирована автоматически.':'Connection interrupted. Entry saved and will sync automatically.');
       } else if (error) setMessage(error.message);
       else {
-        setForm(initialForm);
+        onSaved?.();
         setMessage('✓ '+t.save);
         await loadEntries(session.user.id,date);
         await loadStats(session.user.id,period);
@@ -2313,6 +2323,8 @@ async function findBarcode(barcode) {
       </>}
 
       {tab==='search' && <>
+        <LocalDishes lang={lang} date={date} busy={busy} onAdd={addDish} />
+
         <section className="panel">
           <h2>{t.photoTitle}</h2>
           <p className="muted">{t.photoHint}</p>
