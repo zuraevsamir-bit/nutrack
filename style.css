@@ -1086,3 +1086,15 @@ button:focus-visible,.jf-nav button:focus-visible {
 .jf-plan-preview{margin-top:12px;padding:12px;border-radius:12px;background:rgba(163,243,107,.07)}
 .jf-plan-preview p{margin:5px 0;font-size:13px}
 @media(max-width:390px){.jf-achievements{grid-template-columns:1fr}}
+
+
+/* Personal food library and offline sync */
+.jf-own-food{margin:15px 0;padding:14px;border:1px solid #344235;border-radius:16px;background:rgba(197,255,85,.045)}
+.jf-own-food summary{cursor:pointer;color:var(--jf-lime);font-weight:800;list-style:none}
+.jf-own-food summary::-webkit-details-marker{display:none}
+.jf-own-food form{display:grid;gap:11px;margin-top:14px}
+.jf-own-food form>button{min-height:43px}
+.jf-own-food-list{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:14px;background:#111713}
+.jf-own-food-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #29332b;font-size:12px}
+.jf-own-food-list button{padding:7px 9px;font-size:11px}
+.jf-offline-note{padding:10px 12px;border:1px solid #52643c;border-radius:12px;background:rgba(197,255,85,.08);color:var(--jf-lime);font-size:12px}
