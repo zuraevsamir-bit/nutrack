@@ -145,7 +145,7 @@ const translations = {
     noStats:'За этот период записей пока нет',
     entriesCount:'Всего записей', period:'Период',
     kcalChart:'Калории по дням',
-    weeklyReport:'Итоги недели', reportFoodDays:'Дней с записями еды', reportFoodEntries:'Записей о еде', reportWaterAverage:'Средний объём воды в день', reportMostActive:'Самый активный день', reportNoWater:'Нет записей о воде за неделю',
+    weeklyReport:'Итоги недели', streakTitle:'Серия активности', streakDays:'дней подряд', streakHint:'Дни с записями в дневнике', quickWater:'Быстро добавить воду', reportFoodDays:'Дней с записями еды', reportFoodEntries:'Записей о еде', reportWaterAverage:'Средний объём воды в день', reportMostActive:'Самый активный день', reportNoWater:'Нет записей о воде за неделю',
     scanner:'Сканер штрихкода',
     startScan:'Включить камеру',
     stopScan:'Остановить камеру',
@@ -228,7 +228,7 @@ const translations = {
     noStats:'No entries during this period',
     entriesCount:'Total entries', period:'Period',
     kcalChart:'Calories by day',
-    weeklyReport:'Weekly overview', reportFoodDays:'Days with food entries', reportFoodEntries:'Food entries', reportWaterAverage:'Average water per day', reportMostActive:'Most active day', reportNoWater:'No water entries this week',
+    weeklyReport:'Weekly overview', streakTitle:'Activity streak', streakDays:'days in a row', streakHint:'Days with diary entries', quickWater:'Quick water add', reportFoodDays:'Days with food entries', reportFoodEntries:'Food entries', reportWaterAverage:'Average water per day', reportMostActive:'Most active day', reportNoWater:'No water entries this week',
     scanner:'Barcode scanner',
     startScan:'Start camera',
     stopScan:'Stop camera',
@@ -1532,6 +1532,12 @@ async function findBarcode(barcode) {
 
   const maxKcal = Math.max(1,...stats.list.map(x=>x.kcal));
   const maxMacro = Math.max(1,...stats.list.flatMap(x=>[x.protein,x.carbs,x.fat]));
+  const weeklyStats = stats.list.slice(-7);
+  const activityStreak = useMemo(()=>{
+    const activeDates = new Set(statsEntries.map(item=>{const d=new Date(item.consumed_at);return String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}));
+    let cursor=activeDates.has(today())?today():moveDate(today(),-1); let count=0;
+    while(activeDates.has(cursor) && count<90){count++;cursor=moveDate(cursor,-1);} return count;
+  },[statsEntries]);
 
   const calendarCells = useMemo(()=>{
     const [year,monthNumber] = calendarMonth.split('-').map(Number);
@@ -1688,6 +1694,10 @@ async function findBarcode(barcode) {
           </div>
         </section>
 
+        <section className="jf-streak-water">
+          <div className="jf-streak-card"><span className="jf-streak-icon">🔥</span><div><small>{t.streakTitle}</small><strong>{activityStreak} {t.streakDays}</strong><span>{t.streakHint}</span></div></div>
+          <div className="jf-water-quick"><div className="jf-water-quick-head"><b>💧 {t.water}</b><strong>{waterTotal.toLocaleString()} ml</strong></div><small>{t.quickWater}</small><div className="jf-water-quick-buttons">{[250,500].map(amount=><button type="button" key={amount} disabled={waterBusy} onClick={()=>addWater(amount)}>+{amount} ml</button>)}</div></div>
+        </section>
 
         <section className="jf-quick-actions">
           <button type="button" className="jf-quick-primary" onClick={()=>setTab('search')}>
@@ -1873,16 +1883,11 @@ async function findBarcode(barcode) {
           {entries.length===0 ? <p className="muted">{t.noItems}</p> :
             mealTypes.map(type=>(
               <div key={type} style={{marginBottom:'20px'}}>
-                <h3 style={{color:'#a3f36b',marginBottom:'10px'}}>
-                  {t[type]}
-                  <span style={{fontSize:'13px',fontWeight:400,marginLeft:'8px',color:'var(--muted)'}}>
-                    {groupedEntries[type].length}
-                  </span>
-                </h3>
+                <h3 className="jf-meal-heading"><span>{({breakfast:'☀️',lunch:'🍽️',dinner:'🌙',snack:'🍎'})[type]} {t[type]}</span><small>{groupedEntries[type].length} · {Math.round(groupedEntries[type].reduce((sum,item)=>sum+Number(item.energy_kcal||0),0))} kcal</small></h3>
 
                 {groupedEntries[type].length===0 ?
                   <p className="muted" style={{fontSize:'13px'}}>—</p> :
-                  groupedEntries[type].map(item=><div className="entry" key={item.id}>
+                  groupedEntries[type].map(item=><div className="entry jf-meal-entry" key={item.id}>
                     <div style={{minWidth:0,flex:1}}>
                       <b>{item.food_name}</b>
                       <p>{item.amount_g} g · {item.energy_kcal ?? '—'} kcal</p>
@@ -2199,11 +2204,14 @@ async function findBarcode(barcode) {
           <section style={{marginTop:'18px',padding:'16px',borderRadius:'16px',background:'rgba(163,243,107,.07)',border:'1px solid rgba(163,243,107,.2)'}}>
             <h3 style={{marginTop:0}}>{t.weeklyReport}</h3>
             <div className="summary">
-              <div><span>{t.reportFoodDays}</span><strong>{stats.list.filter(day=>day.count>0).length}</strong><small>/ 7</small></div>
-              <div><span>{t.reportFoodEntries}</span><strong>{stats.list.reduce((sum,day)=>sum+day.count,0)}</strong></div>
+              <div><span>{t.reportFoodDays}</span><strong>{weeklyStats.filter(day=>day.count>0).length}</strong><small>/ 7</small></div>
+              <div><span>{t.reportFoodEntries}</span><strong>{weeklyStats.reduce((sum,day)=>sum+day.count,0)}</strong></div>
               <div><span>{t.reportWaterAverage}</span><strong>{Math.round(waterWeekStats.reduce((sum,day)=>sum+day.total,0)/7)}</strong><small>ml</small></div>
             </div>
-            {stats.list.some(day=>day.count>0) && <p className="muted" style={{marginBottom:0}}>{t.reportMostActive}: <b>{shortDate(stats.list.reduce((best,day)=>day.count>best.count?day:best,stats.list[0]).date)}</b></p>}
+            {weeklyStats.some(day=>day.count>0) && <p className="muted" style={{marginBottom:0}}>{t.reportMostActive}: <b>{shortDate(weeklyStats.reduce((best,day)=>day.count>best.count?day:best,weeklyStats[0]).date)}</b></p>}
+            <h3>{lang==='ru'?'БЖУ за 7 дней':'Macros over 7 days'}</h3>
+            <div className="jf-weekly-macro-chart">{weeklyStats.map(day=><div className="jf-weekly-macro-day" key={day.date}><div className="jf-weekly-macro-bars"><i className="protein" style={{height:(Math.max(2,day.protein/Math.max(1,...weeklyStats.map(x=>x.protein))*100))+'%'}}/><i className="carbs" style={{height:(Math.max(2,day.carbs/Math.max(1,...weeklyStats.map(x=>x.carbs))*100))+'%'}}/><i className="fat" style={{height:(Math.max(2,day.fat/Math.max(1,...weeklyStats.map(x=>x.fat))*100))+'%'}}/></div><small>{shortDay(day.date)}</small></div>)}</div>
+            <div className="jf-weekly-macro-legend"><span className="protein">● {t.protein}</span><span className="carbs">● {t.carbs}</span><span className="fat">● {t.fat}</span></div>
             {waterWeekBusy && <p className="muted">{t.loading}</p>}
             {!waterWeekBusy && waterWeekStats.every(day=>day.total===0) && <p className="muted">{t.reportNoWater}</p>}
           </section>
