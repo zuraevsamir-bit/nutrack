@@ -543,7 +543,7 @@ async function findBarcode(barcode) {
           meta.lang!==nextLang ||
           JSON.stringify(meta.nutritionGoals || {})!==JSON.stringify(nextGoals) ||
           JSON.stringify(meta.nutritionProfile || {})!==JSON.stringify(nextNutritionProfile) || !Array.isArray(meta.bodyMeasurements) || !Array.isArray(meta.workoutLogs) || !meta.mealPlan || !Array.isArray(meta.personalFoods)) {
-        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile,bodyMeasurements:Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[],workoutLogs:Array.isArray(meta.workoutLogs)?meta.workoutLogs:[],mealPlan:meta.mealPlan || {},personalFoods:Array.isArray(meta.personalFoods)?meta.personalFoods:[]}}}});
+        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile,bodyMeasurements:Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[],workoutLogs:Array.isArray(meta.workoutLogs)?meta.workoutLogs:[],mealPlan:meta.mealPlan || {},personalFoods:Array.isArray(meta.personalFoods)?meta.personalFoods:[]}}});
         if (cancelled) return;
         if (saveError) {
           setProfileSync('error');
