@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { pipeline } from '@huggingface/transformers';
 import { supabase, supabaseConfigured } from './supabase';
+import GoalCalculator from './GoalCalculator';
 
 const today = () => {
   const d = new Date();
@@ -2092,6 +2093,7 @@ async function findBarcode(barcode) {
           <details>
             <summary style={{cursor:'pointer',fontWeight:800}}>{lang==='ru'?'🎯 Мои цели питания':'🎯 My nutrition goals'}</summary>
             <p className="muted">{lang==='ru'?'Настрой дневные ориентиры. Они сохраняются в аккаунте и синхронизируются между устройствами.':'Set daily targets. They are saved to your account and sync across devices.'}</p>
+            <GoalCalculator lang={lang} onApply={setGoalsDraft} />
             <div className="fields">
               {[
                 ['kcal',lang==='ru'?'Калории, ккал':'Calories, kcal'],
