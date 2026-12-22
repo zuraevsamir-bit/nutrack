@@ -1045,3 +1045,31 @@ button:focus-visible,.jf-nav button:focus-visible {
   .jf-bottom-nav button { min-height:52px; }
   .jf-bottom-nav small { font-size:8px; }
 }
+
+
+/* JURAFIT dashboard extras */
+.jf-streak-water{display:grid;grid-template-columns:1fr 1.15fr;gap:12px;margin:12px 0 16px}
+.jf-streak-card,.jf-water-quick{min-width:0;padding:15px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:17px;background:linear-gradient(145deg,rgba(163,243,107,.10),rgba(255,255,255,.025))}
+.jf-streak-card{display:flex;align-items:center;gap:11px}
+.jf-streak-icon{font-size:27px}
+.jf-streak-card div{display:grid;gap:4px;min-width:0}
+.jf-streak-card small,.jf-water-quick>small{font-size:11px;color:var(--muted,#999)}
+.jf-streak-card strong{font-size:17px;color:#a3f36b}
+.jf-streak-card span:last-child{font-size:10px;color:var(--muted,#999)}
+.jf-water-quick-head{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:12px}
+.jf-water-quick-head strong{color:#8bcaff}
+.jf-water-quick-buttons{display:flex;gap:7px;margin-top:9px}
+.jf-water-quick-buttons button{flex:1;min-width:0;padding:8px 5px;font-size:12px;border-radius:10px}
+.jf-meal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:12px 14px;border-radius:13px;background:rgba(163,243,107,.075);border:1px solid rgba(163,243,107,.14);color:#a3f36b}
+.jf-meal-heading small{font-size:11px;font-weight:600;color:var(--muted,#999);white-space:nowrap}
+.jf-meal-entry{margin-bottom:8px!important;border-radius:13px!important}
+.jf-weekly-macro-chart{height:130px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;padding:12px 4px 0}
+.jf-weekly-macro-day{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+.jf-weekly-macro-bars{height:100px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.jf-weekly-macro-bars i{display:block;width:min(20%,10px);min-height:2px;border-radius:5px 5px 2px 2px;opacity:.9}
+.jf-weekly-macro-bars .protein,.jf-weekly-macro-legend .protein{background:#a3f36b;color:#a3f36b}
+.jf-weekly-macro-bars .carbs,.jf-weekly-macro-legend .carbs{background:#65baff;color:#65baff}
+.jf-weekly-macro-bars .fat,.jf-weekly-macro-legend .fat{background:#f3c46b;color:#f3c46b}
+.jf-weekly-macro-day small{font-size:10px;color:var(--muted,#999)}
+.jf-weekly-macro-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11px}
+@media(max-width:420px){.jf-streak-water{grid-template-columns:1fr 1fr;gap:8px}.jf-streak-card,.jf-water-quick{padding:11px}.jf-streak-card{gap:7px}.jf-streak-icon{font-size:22px}.jf-streak-card strong{font-size:14px}.jf-water-quick-head{font-size:11px}.jf-water-quick-buttons button{font-size:11px}}
