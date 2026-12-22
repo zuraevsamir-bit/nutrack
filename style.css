@@ -1125,3 +1125,16 @@ button:disabled { opacity:.55;cursor:not-allowed; }
 .jf-quick-actions button{display:flex;align-items:center;justify-content:center;gap:7px;flex-direction:column;padding:10px 7px;text-align:center;font-size:12px}
 .jf-quick-actions button small{display:block;color:inherit;opacity:.72;font-size:10px}
 @media(max-width:520px){.jf-quick-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.jf-quick-actions button{font-size:10px;padding:8px 4px}}
+
+
+/* JURAFIT smart food companion */
+.jf-smart-helper{margin:0 0 15px;padding:17px;border:1px solid rgba(163,243,107,.24);background:linear-gradient(145deg,rgba(163,243,107,.085),rgba(255,255,255,.018))}
+.jf-smart-head{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.jf-smart-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:13px;background:rgba(163,243,107,.14);color:#a3f36b;font-size:23px}
+.jf-smart-head h3{margin:0 0 4px;font-size:15px}
+.jf-smart-head p{margin:0;color:var(--muted,#999);font-size:11px;line-height:1.4}
+.jf-smart-tips{display:grid;gap:8px}
+.jf-smart-tip{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border-radius:12px;background:rgba(0,0,0,.15)}
+.jf-smart-tip>span{display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:8px;background:rgba(163,243,107,.13);color:#a3f36b;font-size:11px;font-weight:850}
+.jf-smart-tip p{margin:1px 0 0;color:#e1e9e0;font-size:12px;line-height:1.5}
+.jf-smart-note{display:block;margin-top:11px;color:var(--muted,#999);font-size:10px;line-height:1.45}
