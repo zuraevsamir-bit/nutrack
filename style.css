@@ -994,3 +994,54 @@ button:focus-visible,.jf-nav button:focus-visible {
   .jf-template-actions { width:100%; }
   .jf-template-actions button { flex:1; }
 }
+
+
+/* JURAFIT refreshed mobile layout */
+.jf-header {
+  padding: 3px 0 17px;
+  border-bottom: 1px solid rgba(197,255,85,.10);
+}
+.jf-bottom-nav {
+  width: min(620px,100%);
+  left: 50%;
+  padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+  border: 1px solid #354238;
+  border-bottom: 0;
+  border-radius: 23px 23px 0 0;
+  background: rgba(12,16,13,.97);
+}
+.jf-bottom-nav button {
+  min-height: 54px;
+  gap: 5px;
+  border-radius: 15px;
+}
+.jf-bottom-nav button.active {
+  color: var(--jf-lime);
+  background: rgba(197,255,85,.12);
+}
+.jf-bottom-nav .jf-nav-icon { font-size: 22px; }
+.jf-bottom-nav small { font-size: 9px; letter-spacing: .1px; }
+.jf-dashboard { margin: 0 0 16px; gap: 11px; }
+.jf-calorie-card {
+  min-height: 168px;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 88% 15%,rgba(197,255,85,.13),transparent 38%),
+    linear-gradient(135deg,#202b20,#111713 70%);
+}
+.jf-calorie-ring { flex-basis: 132px; width:132px; height:132px; }
+.jf-dash-macro { background: #141b16; border-color: #2d3a30; }
+.jf-quick-actions { margin: 0 0 18px; }
+.jf-quick-actions button { min-height: 72px; }
+.jf-quick-actions .jf-quick-primary { box-shadow: 0 8px 26px rgba(197,255,85,.16); }
+.jf-diary-tools { display:flex; flex-wrap:wrap; gap:8px; }
+.jf-diary-tools button { flex:1; min-width:110px; }
+.jf-history-panel,.jf-templates-panel { background:linear-gradient(145deg,#151c17,#101511); }
+@media(max-width:520px) {
+  .jf-header { padding-bottom:13px; }
+  .jf-calorie-card { min-height:142px; }
+  .jf-calorie-ring { flex-basis:112px; width:112px; height:112px; }
+  .jf-bottom-nav { gap:3px; padding-left:6px; padding-right:6px; }
+  .jf-bottom-nav button { min-height:52px; }
+  .jf-bottom-nav small { font-size:8px; }
+}
