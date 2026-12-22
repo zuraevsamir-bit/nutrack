@@ -1605,7 +1605,7 @@ async function findBarcode(barcode) {
     if (!hasGrain) suggestions.push(lang==='ru'?'Можно дополнить рацион сытным гарниром: рисом, гречкой, овсянкой или картофелем.':'You could add a satisfying side such as rice, oats, buckwheat or potatoes.');
     const missing = mealTypes.filter(type=>!entries.some(item=>(item.meal_type||'snack')===type));
     if (entries.length===0) suggestions.unshift(lang==='ru'?'Начни с обычного приёма пищи и добавь его в дневник — помощник подскажет идеи по мере заполнения.':'Start by logging a regular meal — suggestions become more useful as your diary fills.');
-    else if (missing.length) suggestions.push((lang==='ru'?'В дневнике пока нет отметок: ':'Not logged yet: ')+missing.map(type=>t[type].toLowerCase()).join(', ')+'. Это не обязательный график — ориентируйся на свой режим и аппетит.');
+    else if (missing.length) suggestions.push((lang==='ru'?'В дневнике пока нет отметок: ':'Not logged yet: ')+missing.map(type=>t[type].toLowerCase()).join(', ')+(lang==='ru'?'. Это не обязательный график — ориентируйся на свой режим и аппетит.':'. This is not a required schedule — follow your own routine and appetite.'));
     return suggestions.slice(0,3);
   },[entries,lang,t]);
   const groupedEntries = useMemo(()=>{
