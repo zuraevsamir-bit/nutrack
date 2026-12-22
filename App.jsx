@@ -1040,7 +1040,7 @@ async function findBarcode(barcode) {
   async function loadStats(userId,days) {
     setStatsBusy(true);
     const endDate = today();
-    const startDate = moveDate(endDate,1-days);
+    const startDate = moveDate(endDate,-89);
 
     const {data,error} = await supabase
       .from('food_entries')
