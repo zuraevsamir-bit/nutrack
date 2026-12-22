@@ -2260,7 +2260,7 @@ async function findBarcode(barcode) {
       onClick={e=>{if(e.target===e.currentTarget && !profileBusy) setProfileOpen(false);}}
       style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(0,0,0,.78)',display:'flex',alignItems:'center',justifyContent:'center',padding:'16px'}}
     >
-      <section className="panel" style={{width:'100%',maxWidth:'440px',border:'1px solid rgba(163,243,107,.35)',boxShadow:'0 20px 70px rgba(0,0,0,.5)'}}>
+      <section className="panel" style={{width:'100%',maxWidth:'440px',maxHeight:'90vh',overflowY:'auto',border:'1px solid rgba(163,243,107,.35)',boxShadow:'0 20px 70px rgba(0,0,0,.5)'}}>
         <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
           <div style={{width:'58px',height:'58px',flexShrink:0,borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontSize:'24px',fontWeight:900}}>{profileAvatarDraft || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</div>
           <div style={{minWidth:0}}>
