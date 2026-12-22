@@ -410,6 +410,8 @@ async function findBarcode(barcode) {
   const [bodyMeasurements,setBodyMeasurements] = useState([]);
   const [workoutLogs,setWorkoutLogs] = useState([]);
   const [mealPlan,setMealPlan] = useState({});
+  const [shoppingList,setShoppingList] = useState([]);
+  const [shoppingDraft,setShoppingDraft] = useState('');
   const [measurementDraft,setMeasurementDraft] = useState({date:today(),weight:'',waist:'',chest:'',notes:''});
   const [workoutDraft,setWorkoutDraft] = useState({name:'',sets:'3',reps:'10',weight:'',notes:''});
   const [mealPlanDraft,setMealPlanDraft] = useState({breakfast:'',lunch:'',dinner:'',snack:''});
@@ -562,6 +564,7 @@ async function findBarcode(barcode) {
       setBodyMeasurements(Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[]);
       setWorkoutLogs(Array.isArray(meta.workoutLogs)?meta.workoutLogs:[]);
       setMealPlan(meta.mealPlan && typeof meta.mealPlan==='object'?meta.mealPlan:{});
+      setShoppingList(Array.isArray(meta.shoppingList)?meta.shoppingList:[]);
       setPersonalFoods(Array.isArray(meta.personalFoods)?meta.personalFoods:[]);
       try { setOfflinePending(JSON.parse(localStorage.getItem('jurafit-pending-'+userId) || '[]')); } catch { setOfflinePending([]); }
       setNutritionGoals(nextGoals);
@@ -578,8 +581,8 @@ async function findBarcode(barcode) {
           JSON.stringify(meta.photoCorrections || {})!==JSON.stringify(corrections) ||
           meta.lang!==nextLang ||
           JSON.stringify(meta.nutritionGoals || {})!==JSON.stringify(nextGoals) ||
-          JSON.stringify(meta.nutritionProfile || {})!==JSON.stringify(nextNutritionProfile) || !Array.isArray(meta.bodyMeasurements) || !Array.isArray(meta.workoutLogs) || !meta.mealPlan || !Array.isArray(meta.personalFoods)) {
-        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile,bodyMeasurements:Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[],workoutLogs:Array.isArray(meta.workoutLogs)?meta.workoutLogs:[],mealPlan:meta.mealPlan || {},personalFoods:Array.isArray(meta.personalFoods)?meta.personalFoods:[]}}});
+          JSON.stringify(meta.nutritionProfile || {})!==JSON.stringify(nextNutritionProfile) || !Array.isArray(meta.bodyMeasurements) || !Array.isArray(meta.workoutLogs) || !meta.mealPlan || !Array.isArray(meta.personalFoods) || !Array.isArray(meta.shoppingList)) {
+        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile,bodyMeasurements:Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[],workoutLogs:Array.isArray(meta.workoutLogs)?meta.workoutLogs:[],mealPlan:meta.mealPlan || {},personalFoods:Array.isArray(meta.personalFoods)?meta.personalFoods:[],shoppingList:Array.isArray(meta.shoppingList)?meta.shoppingList:[]}}});
         if (cancelled) return;
         if (saveError) {
           setProfileSync('error');
@@ -610,11 +613,11 @@ async function findBarcode(barcode) {
       const {data:{user}}=await supabase.auth.getUser();
       if (!user || user.id!==userId) return;
       const current=user.user_metadata?.jurafit_preferences || {};
-      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan,personalFoods}}});
+      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan,personalFoods,shoppingList}}});
       setProfileSync(error?'error':'synced');
     },500);
     return ()=>clearTimeout(timer);
-  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan,personalFoods]);
+  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile,bodyMeasurements,workoutLogs,mealPlan,personalFoods,shoppingList]);
 
   useEffect(()=>{
     const user=session?.user;
@@ -856,6 +859,55 @@ async function findBarcode(barcode) {
     if (error) setMessage(error.message);
     else setHistoryEntries(data || []);
     setHistoryBusy(false);
+  }
+
+  function generateShoppingList() {
+    const end=moveDate(today(),6);
+    const planned=Object.entries(mealPlan).filter(([day,plan])=>day>=today() && day<=end && plan && typeof plan==='object');
+    const found=new Map();
+    planned.forEach(([day,plan])=>{
+      mealTypes.forEach(type=>{
+        const dish=String(plan[type]||'').trim();
+        if(!dish) return;
+        const normalized=dish.toLocaleLowerCase();
+        const known=mealIdeaLibrary[type].find(item=>item.name.toLocaleLowerCase()===normalized || item.en.toLocaleLowerCase()===normalized);
+        const ingredients=known?.items || [dish];
+        ingredients.forEach(name=>{
+          const key=name.toLocaleLowerCase();
+          if(!found.has(key)) found.set(key,{id:'auto-'+key,name,checked:false,source:'auto'});
+        });
+      });
+    });
+    if(!found.size) {
+      setMessage(lang==='ru'?'Сначала сохрани блюда в планировщике на ближайшие 7 дней.':'Save meals in the planner for the next 7 days first.');
+      return;
+    }
+    setShoppingList(current=>{
+      const manual=current.filter(item=>item.source==='manual');
+      const checked=new Set(current.filter(item=>item.checked).map(item=>item.name.toLocaleLowerCase()));
+      return [...Array.from(found.values()).map(item=>({...item,checked:checked.has(item.name.toLocaleLowerCase())})),...manual];
+    });
+    setMessage(lang==='ru'?'✓ Список покупок составлен по меню на 7 дней':'✓ Shopping list created from your 7-day menu');
+  }
+
+  function addShoppingItem(event) {
+    event.preventDefault();
+    const name=shoppingDraft.trim();
+    if(!name) return;
+    if(shoppingList.some(item=>item.name.toLocaleLowerCase()===name.toLocaleLowerCase())) {
+      setMessage(lang==='ru'?'Этот продукт уже есть в списке':'This item is already on the list');
+      return;
+    }
+    setShoppingList(current=>[{id:'manual-'+Date.now(),name,checked:false,source:'manual'},...current]);
+    setShoppingDraft('');
+  }
+
+  function toggleShoppingItem(id) {
+    setShoppingList(current=>current.map(item=>item.id===id?{...item,checked:!item.checked}:item));
+  }
+
+  function removeShoppingItem(id) {
+    setShoppingList(current=>current.filter(item=>item.id!==id));
   }
 
   function generateDailyMenu() {
@@ -2462,6 +2514,27 @@ async function findBarcode(barcode) {
           <label>{lang==='ru'?'Заметка':'Note'}<input value={workoutDraft.notes} onChange={e=>setWorkoutDraft(v=>({...v,notes:e.target.value}))}/></label>
           <button type="button" disabled={!workoutDraft.name.trim()} onClick={()=>{setWorkoutLogs(prev=>[{...workoutDraft,id:Date.now(),date:today()},...prev].slice(0,200));setWorkoutDraft(v=>({...v,name:'',notes:''}));}}>{lang==='ru'?'Добавить упражнение':'Add exercise'}</button>
           {workoutLogs.slice(0,15).map(item=><div className="entry" key={item.id}><div><b>{item.name}</b><small>{item.date} · {item.sets} × {item.reps}{item.weight?' · '+item.weight+' kg':''}{item.notes?' · '+item.notes:''}</small></div><button className="delete" type="button" onClick={()=>setWorkoutLogs(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
+        </section>
+
+        <section className="panel jf-shopping-panel">
+          <div className="jf-menu-gen-head"><span>🛒</span><div><h2>{lang==='ru'?'Список покупок':'Shopping list'}</h2><p className="muted">{lang==='ru'?'Собери продукты из меню на ближайшие 7 дней и отмечай купленное.':'Build a list from your next 7 days of meals and check off what you have.'}</p></div></div>
+          <button type="button" className="jf-generate-button" onClick={generateShoppingList}>🛒 {lang==='ru'?'Собрать из меню на 7 дней':'Build from 7-day menu'}</button>
+          <form className="jf-shopping-add" onSubmit={addShoppingItem}>
+            <input value={shoppingDraft} onChange={e=>setShoppingDraft(e.target.value)} placeholder={lang==='ru'?'Добавить продукт вручную…':'Add an item manually…'} maxLength={80}/>
+            <button type="submit" disabled={!shoppingDraft.trim()}>{lang==='ru'?'Добавить':'Add'}</button>
+          </form>
+          {shoppingList.length ? <>
+            <div className="jf-shopping-progress"><span>{lang==='ru'?'Куплено':'Checked'}</span><b>{shoppingList.filter(item=>item.checked).length} / {shoppingList.length}</b></div>
+            <div className="jf-shopping-items">{shoppingList.map(item=><div className={'jf-shopping-item '+(item.checked?'is-checked':'')} key={item.id}>
+              <label><input type="checkbox" checked={Boolean(item.checked)} onChange={()=>toggleShoppingItem(item.id)}/><span>{item.name}</span></label>
+              <button type="button" className="delete" onClick={()=>removeShoppingItem(item.id)} aria-label={lang==='ru'?'Удалить '+item.name:'Remove '+item.name}>×</button>
+            </div>)}</div>
+            <div className="jf-shopping-actions">
+              <button type="button" className="secondary" onClick={()=>setShoppingList(current=>current.map(item=>({...item,checked:false})))}>{lang==='ru'?'Снять отметки':'Uncheck all'}</button>
+              <button type="button" className="secondary" onClick={()=>setShoppingList(current=>current.filter(item=>!item.checked))}>{lang==='ru'?'Удалить купленное':'Remove checked'}</button>
+            </div>
+          </> : <p className="muted">{lang==='ru'?'Список пока пуст. Составь меню на неделю или добавь продукты вручную.':'Your list is empty. Generate it from a weekly menu or add items manually.'}</p>}
+          <small className="jf-menu-gen-note">{lang==='ru'?'Список сохраняется в аккаунте и синхронизируется между устройствами. Для неизвестных блюд добавляется название блюда целиком — ингредиенты не угадываются.':'The list syncs with your account. For unrecognized dishes, the dish name is kept as one item rather than guessing ingredients.'}</small>
         </section>
 
         <section className="panel jf-menu-generator">
