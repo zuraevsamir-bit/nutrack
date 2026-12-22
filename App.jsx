@@ -508,9 +508,6 @@ async function findBarcode(barcode) {
       setBodyMeasurements(Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[]);
       setWorkoutLogs(Array.isArray(meta.workoutLogs)?meta.workoutLogs:[]);
       setMealPlan(meta.mealPlan && typeof meta.mealPlan==='object'?meta.mealPlan:{});
-      setBodyMeasurements(Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[]);
-      setWorkoutLogs(Array.isArray(meta.workoutLogs)?meta.workoutLogs:[]);
-      setMealPlan(meta.mealPlan && typeof meta.mealPlan==='object'?meta.mealPlan:{});
       setNutritionGoals(nextGoals);
       setGoalsDraft(nextGoals);
       setMealRoutine(routine);
@@ -525,8 +522,8 @@ async function findBarcode(barcode) {
           JSON.stringify(meta.photoCorrections || {})!==JSON.stringify(corrections) ||
           meta.lang!==nextLang ||
           JSON.stringify(meta.nutritionGoals || {})!==JSON.stringify(nextGoals) ||
-          JSON.stringify(meta.nutritionProfile || {})!==JSON.stringify(nextNutritionProfile)) {
-        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile}}});
+          JSON.stringify(meta.nutritionProfile || {})!==JSON.stringify(nextNutritionProfile) || !Array.isArray(meta.bodyMeasurements) || !Array.isArray(meta.workoutLogs) || !meta.mealPlan) {
+        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile,bodyMeasurements:Array.isArray(meta.bodyMeasurements)?meta.bodyMeasurements:[],workoutLogs:Array.isArray(meta.workoutLogs)?meta.workoutLogs:[],mealPlan:meta.mealPlan || {}}}});
         if (cancelled) return;
         if (saveError) {
           setProfileSync('error');
@@ -541,6 +538,10 @@ async function findBarcode(barcode) {
     syncProfile();
     return ()=>{cancelled=true};
   },[session?.user?.id]);
+
+  useEffect(()=>{
+    if (tab==='tools') setMealPlanDraft(mealPlan[date] || {breakfast:'',lunch:'',dinner:'',snack:''});
+  },[tab,date,mealPlan]);
 
   useEffect(()=>{
     if (!profileSyncReady || !session?.user?.id || !supabase) return;
