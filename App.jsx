@@ -26,6 +26,36 @@ const initialForm = {
 
 const mealTypes = ['breakfast','lunch','dinner','snack'];
 
+const mealIdeaLibrary = {
+  breakfast:[
+    {name:'Овсянка с бананом и йогуртом',en:'Oatmeal with banana and yogurt',items:['овсянка','банан','йогурт'],tags:['овсянка','банан','йогурт','oats','banana','yogurt']},
+    {name:'Яйца с тостом и овощами',en:'Eggs with toast and vegetables',items:['яйца','хлеб','помидор','огурец'],tags:['яйца','хлеб','помидор','огурец','eggs','bread','tomato','cucumber']},
+    {name:'Творог с ягодами и фруктами',en:'Cottage cheese with berries and fruit',items:['творог','ягоды','фрукты'],tags:['творог','ягоды','фрукты','cottage cheese','berries','fruit']},
+    {name:'Сырники с йогуртом',en:'Syrniki with yogurt',items:['творог','яйцо','мука','йогурт'],tags:['творог','яйцо','мука','йогурт','cottage cheese','egg','flour','yogurt']},
+    {name:'Лаваш с сыром и зеленью',en:'Lavash with cheese and herbs',items:['лаваш','сыр','зелень'],tags:['лаваш','сыр','зелень','lavash','cheese','herbs']}
+  ],
+  lunch:[
+    {name:'Курица с рисом и салатом',en:'Chicken with rice and salad',items:['курица','рис','овощной салат'],tags:['курица','рис','салат','chicken','rice','salad']},
+    {name:'Гречка с грибами и яйцом',en:'Buckwheat with mushrooms and egg',items:['гречка','грибы','яйцо'],tags:['гречка','грибы','яйцо','buckwheat','mushrooms','egg']},
+    {name:'Чечевичный суп с хлебом',en:'Lentil soup with bread',items:['чечевица','морковь','лук','хлеб'],tags:['чечевица','морковь','лук','хлеб','lentils','carrot','onion','bread']},
+    {name:'Рыба с картофелем и овощами',en:'Fish with potatoes and vegetables',items:['рыба','картофель','овощи'],tags:['рыба','картофель','овощи','fish','potato','vegetables']},
+    {name:'Паста с фасолью и томатами',en:'Pasta with beans and tomatoes',items:['макароны','фасоль','томаты'],tags:['макароны','фасоль','томаты','pasta','beans','tomatoes']}
+  ],
+  dinner:[
+    {name:'Омлет с овощами и хлебом',en:'Vegetable omelet with bread',items:['яйца','овощи','хлеб'],tags:['яйца','овощи','хлеб','eggs','vegetables','bread']},
+    {name:'Индейка с булгуром',en:'Turkey with bulgur',items:['индейка','булгур','овощи'],tags:['индейка','булгур','овощи','turkey','bulgur','vegetables']},
+    {name:'Тушёная фасоль с рисом',en:'Stewed beans with rice',items:['фасоль','рис','морковь'],tags:['фасоль','рис','морковь','beans','rice','carrot']},
+    {name:'Запечённая рыба с овощами',en:'Baked fish with vegetables',items:['рыба','овощи','лимон'],tags:['рыба','овощи','лимон','fish','vegetables','lemon']},
+    {name:'Тофу с овощами и лапшой',en:'Tofu with vegetables and noodles',items:['тофу','овощи','лапша'],tags:['тофу','овощи','лапша','tofu','vegetables','noodles']}
+  ],
+  snack:[
+    {name:'Йогурт с фруктом',en:'Yogurt with fruit',items:['йогурт','фрукты'],tags:['йогурт','фрукты','yogurt','fruit']},
+    {name:'Орехи и яблоко',en:'Nuts and apple',items:['орехи','яблоко'],tags:['орехи','яблоко','nuts','apple']},
+    {name:'Хлеб с сыром',en:'Bread with cheese',items:['хлеб','сыр'],tags:['хлеб','сыр','bread','cheese']},
+    {name:'Банан и кефир',en:'Banana and kefir',items:['банан','кефир'],tags:['банан','кефир','banana','kefir']}
+  ]
+};
+
 const scaleNutrition = (value,amount) => {
   if (value === '' || value == null) return null;
   const result = Number(value) * Number(amount) / 100;
@@ -383,6 +413,7 @@ async function findBarcode(barcode) {
   const [measurementDraft,setMeasurementDraft] = useState({date:today(),weight:'',waist:'',chest:'',notes:''});
   const [workoutDraft,setWorkoutDraft] = useState({name:'',sets:'3',reps:'10',weight:'',notes:''});
   const [mealPlanDraft,setMealPlanDraft] = useState({breakfast:'',lunch:'',dinner:'',snack:''});
+  const [generatedMealPlan,setGeneratedMealPlan] = useState(null);
   const t = translations[lang];
   const [installPrompt,setInstallPrompt] = useState(null);
   const [installMessage,setInstallMessage] = useState('');
@@ -825,6 +856,30 @@ async function findBarcode(barcode) {
     if (error) setMessage(error.message);
     else setHistoryEntries(data || []);
     setHistoryBusy(false);
+  }
+
+  function generateDailyMenu() {
+    const preferred=String(nutritionProfile.preferredFoods||'').toLocaleLowerCase().split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean);
+    const avoid=String(nutritionProfile.avoidFoods||'').toLocaleLowerCase().split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean);
+    const available=[...favorites.map(x=>x.food_name||x.name),...personalFoods.map(x=>x.name)].filter(Boolean).join(' ').toLocaleLowerCase();
+    const next={};
+    ['breakfast','lunch','dinner','snack'].forEach(type=>{
+      const options=mealIdeaLibrary[type].filter(meal=>!avoid.some(word=>word && (meal.tags.join(' ')+' '+meal.name+' '+meal.en).toLocaleLowerCase().includes(word)));
+      const ranked=options.map(meal=>({...meal,score:preferred.reduce((n,word)=>n+(meal.tags.join(' ').toLocaleLowerCase().includes(word)?3:0),0)+meal.tags.reduce((n,tag)=>n+(available.includes(tag.toLocaleLowerCase())?1:0),0)})).sort((a,b)=>b.score-a.score);
+      const top=ranked.slice(0,Math.min(3,ranked.length));
+      const pick=top[Math.floor(Math.random()*top.length)] || mealIdeaLibrary[type][0];
+      next[type]=lang==='ru'?pick.name:pick.en;
+    });
+    setGeneratedMealPlan(next);
+    setMealPlanDraft(next);
+  }
+
+  function useGeneratedMeal(type) {
+    const name=generatedMealPlan?.[type];
+    if(!name) return;
+    setForm({...initialForm,food_name:name,meal_type:type});
+    setTab('diary');
+    setMessage(lang==='ru'?'Блюдо перенесено в форму дневника. Укажи количество и данные о питательности.':'Meal added to the diary form. Enter the amount and nutrition details.');
   }
 
   async function saveMealTemplate(items) {
@@ -2407,6 +2462,19 @@ async function findBarcode(barcode) {
           <label>{lang==='ru'?'Заметка':'Note'}<input value={workoutDraft.notes} onChange={e=>setWorkoutDraft(v=>({...v,notes:e.target.value}))}/></label>
           <button type="button" disabled={!workoutDraft.name.trim()} onClick={()=>{setWorkoutLogs(prev=>[{...workoutDraft,id:Date.now(),date:today()},...prev].slice(0,200));setWorkoutDraft(v=>({...v,name:'',notes:''}));}}>{lang==='ru'?'Добавить упражнение':'Add exercise'}</button>
           {workoutLogs.slice(0,15).map(item=><div className="entry" key={item.id}><div><b>{item.name}</b><small>{item.date} · {item.sets} × {item.reps}{item.weight?' · '+item.weight+' kg':''}{item.notes?' · '+item.notes:''}</small></div><button className="delete" type="button" onClick={()=>setWorkoutLogs(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
+        </section>
+
+        <section className="panel jf-menu-generator">
+          <div className="jf-menu-gen-head"><span>✦</span><div><h2>{lang==='ru'?'🍽 Генератор меню на день':'🍽 Daily menu generator'}</h2><p className="muted">{lang==='ru'?'Идеи блюд с учётом предпочтений, избранного и продуктов, которых ты избегаешь.':'Meal ideas based on your preferences, favorites and foods you avoid.'}</p></div></div>
+          <button type="button" onClick={generateDailyMenu} className="jf-generate-button">✦ {lang==='ru'?'Составить меню':'Generate a menu'}</button>
+          {generatedMealPlan && <div className="jf-generated-list">
+            {['breakfast','lunch','dinner','snack'].map(type=><div className="jf-generated-meal" key={type}>
+              <div><small>{t[type]}</small><b>{generatedMealPlan[type]}</b><span>{lang==='ru'?'Ингредиенты можно менять по вкусу':'Ingredients can be adjusted to taste'}</span></div>
+              <button type="button" className="secondary" onClick={()=>useGeneratedMeal(type)}>{lang==='ru'?'В дневник':'To diary'}</button>
+            </div>)}
+            <button type="button" className="secondary" onClick={()=>{setMealPlanDraft(generatedMealPlan);setMealPlan(prev=>({...prev,[date]:{...generatedMealPlan}}));setMessage(lang==='ru'?'✓ Меню сохранено в планировщике':'✓ Menu saved to planner');}}>{lang==='ru'?'Сохранить меню на выбранную дату':'Save menu for selected date'}</button>
+          </div>}
+          <small className="jf-menu-gen-note">{lang==='ru'?'Это идеи, а не строгий рацион. Порции и состав выбирай по аппетиту, доступности продуктов и своим потребностям.':'These are ideas, not a strict diet. Choose portions and ingredients based on appetite, availability and your needs.'}</small>
         </section>
 
         <section className="panel">
