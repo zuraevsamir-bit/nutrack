@@ -355,6 +355,7 @@ async function findBarcode(barcode) {
   const [profileSyncReady,setProfileSyncReady] = useState(false);
   const [nutritionGoals,setNutritionGoals] = useState({kcal:2000,protein:120,carbs:250,fat:70});
   const [goalsDraft,setGoalsDraft] = useState({kcal:2000,protein:120,carbs:250,fat:70});
+  const [nutritionProfile,setNutritionProfile] = useState({goal:'maintain',preferredFoods:'',avoidFoods:''});
   const t = translations[lang];
   const [installPrompt,setInstallPrompt] = useState(null);
   const [installMessage,setInstallMessage] = useState('');
@@ -494,6 +495,8 @@ async function findBarcode(barcode) {
       const corrections={...localCorrections,...(meta.photoCorrections || {})};
       const nextLang=meta.lang==='en' || meta.lang==='ru' ? meta.lang : (localStorage.getItem('jurafit-lang-'+userId) || localStorage.getItem('jurafit-lang') || 'ru');
       const nextGoals={kcal:2000,protein:120,carbs:250,fat:70,...(meta.nutritionGoals || {})};
+      const nextNutritionProfile={goal:'maintain',preferredFoods:'',avoidFoods:'',...(meta.nutritionProfile || {})};
+      setNutritionProfile(nextNutritionProfile);
       setNutritionGoals(nextGoals);
       setGoalsDraft(nextGoals);
       setMealRoutine(routine);
@@ -507,8 +510,9 @@ async function findBarcode(barcode) {
       if (JSON.stringify(meta.mealRoutine || {})!==JSON.stringify(routine) ||
           JSON.stringify(meta.photoCorrections || {})!==JSON.stringify(corrections) ||
           meta.lang!==nextLang ||
-          JSON.stringify(meta.nutritionGoals || {})!==JSON.stringify(nextGoals)) {
-        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals}}});
+          JSON.stringify(meta.nutritionGoals || {})!==JSON.stringify(nextGoals) ||
+          JSON.stringify(meta.nutritionProfile || {})!==JSON.stringify(nextNutritionProfile)) {
+        const {error:saveError}=await supabase.auth.updateUser({data:{jurafit_preferences:{...meta,lang:nextLang,mealRoutine:routine,photoCorrections:corrections,nutritionGoals:nextGoals,nutritionProfile:nextNutritionProfile}}});
         if (cancelled) return;
         if (saveError) {
           setProfileSync('error');
@@ -535,11 +539,11 @@ async function findBarcode(barcode) {
       const {data:{user}}=await supabase.auth.getUser();
       if (!user || user.id!==userId) return;
       const current=user.user_metadata?.jurafit_preferences || {};
-      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals}}});
+      const {error}=await supabase.auth.updateUser({data:{jurafit_preferences:{...current,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile}}});
       setProfileSync(error?'error':'synced');
     },500);
     return ()=>clearTimeout(timer);
-  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals]);
+  },[profileSyncReady,session?.user?.id,lang,mealRoutine,photoCorrections,nutritionGoals,nutritionProfile]);
 
   useEffect(()=>{
     const user=session?.user;
@@ -556,7 +560,8 @@ async function findBarcode(barcode) {
     const nextName=profileNameDraft.trim().slice(0,40);
     if (!session?.user || !nextName) return;
     setProfileBusy(true);
-    const {data,error}=await supabase.auth.updateUser({data:{display_name:nextName,jurafit_avatar:profileAvatarDraft}});
+    const currentPreferences=session.user.user_metadata?.jurafit_preferences || {};
+    const {data,error}=await supabase.auth.updateUser({data:{display_name:nextName,jurafit_avatar:profileAvatarDraft,jurafit_preferences:{...currentPreferences,nutritionProfile}}});
     setProfileBusy(false);
     if (error) {
       setMessage(error.message);
@@ -2272,6 +2277,23 @@ async function findBarcode(barcode) {
         <label>{lang==='ru'?'Имя пользователя':'Display name'}
           <input maxLength={40} value={profileNameDraft} onChange={e=>setProfileNameDraft(e.target.value)} placeholder={lang==='ru'?'Как к тебе обращаться':'How should we call you'} />
         </label>
+        <div style={{marginTop:'18px',paddingTop:'15px',borderTop:'1px solid var(--border)'}}>
+          <h3 style={{margin:'0 0 8px'}}>{lang==='ru'?'Персональные настройки питания':'Personal nutrition preferences'}</h3>
+          <p className="muted" style={{fontSize:'12px'}}>{lang==='ru'?'Выбери свою общую цель и продукты, которые предпочитаешь или хочешь исключить. Это заметки для удобства, а не медицинские рекомендации.':'Choose your general goal and note foods you prefer or want to avoid. These are personal notes, not medical advice.'}</p>
+          <label>{lang==='ru'?'Моя цель':'My goal'}
+            <select value={nutritionProfile.goal} onChange={e=>setNutritionProfile(prev=>({...prev,goal:e.target.value}))}>
+              <option value="gain">{lang==='ru'?'Набор массы':'Build muscle'}</option>
+              <option value="maintain">{lang==='ru'?'Поддержание':'Maintain'}</option>
+              <option value="wellbeing">{lang==='ru'?'Общее самочувствие':'General wellbeing'}</option>
+            </select>
+          </label>
+          <label>{lang==='ru'?'Предпочитаемые продукты':'Preferred foods'}
+            <textarea rows="2" maxLength={500} value={nutritionProfile.preferredFoods} onChange={e=>setNutritionProfile(prev=>({...prev,preferredFoods:e.target.value}))} placeholder={lang==='ru'?'Например: рис, яйца, овощи':'For example: rice, eggs, vegetables'} />
+          </label>
+          <label>{lang==='ru'?'Продукты, которых избегаю':'Foods I avoid'}
+            <textarea rows="2" maxLength={500} value={nutritionProfile.avoidFoods} onChange={e=>setNutritionProfile(prev=>({...prev,avoidFoods:e.target.value}))} placeholder={lang==='ru'?'Необязательно':'Optional'} />
+          </label>
+        </div>
         <div style={{padding:'13px',borderRadius:'12px',background:'rgba(255,255,255,.04)',marginTop:'14px'}}>
           <b style={{display:'block',marginBottom:'7px'}}>{lang==='ru'?'Синхронизация аккаунта':'Account sync'}</b>
           <div style={{display:'flex',justifyContent:'space-between',gap:'10px',fontSize:'13px'}}>
