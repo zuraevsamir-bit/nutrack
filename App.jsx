@@ -2197,6 +2197,61 @@ async function findBarcode(barcode) {
         </section>
       </>}
 
+      {tab==='tools' && <div className="jf-tools-page">
+        <section className="panel">
+          <h2>{lang==='ru'?'📈 Прогресс':'📈 Progress'}</h2>
+          <div className="summary">
+            <div><span>{lang==='ru'?'Калории сегодня':'Calories today'}</span><strong>{Math.round(totals.kcal)}</strong><small>/ {nutritionGoals.kcal}</small></div>
+            <div><span>{lang==='ru'?'Вода сегодня':'Water today'}</span><strong>{waterTotal}</strong><small>ml</small></div>
+            <div><span>{lang==='ru'?'Тренировок':'Workouts'}</span><strong>{workoutLogs.length}</strong></div>
+            <div><span>{lang==='ru'?'Замеров':'Measurements'}</span><strong>{bodyMeasurements.length}</strong></div>
+          </div>
+          <h3>{lang==='ru'?'Достижения':'Achievements'}</h3>
+          <div className="jf-achievements">
+            <div className={statsEntries.length?'unlocked':''}>🥗 <b>{lang==='ru'?'Первый дневник':'First diary'}</b><small>{statsEntries.length?'✓':'—'}</small></div>
+            <div className={activityStreak>=7?'unlocked':''}>🔥 <b>{lang==='ru'?'Неделя подряд':'7-day streak'}</b><small>{activityStreak>=7?'✓':activityStreak+'/7'}</small></div>
+            <div className={workoutLogs.length>=1?'unlocked':''}>🏋️ <b>{lang==='ru'?'Первая тренировка':'First workout'}</b><small>{workoutLogs.length?'✓':'—'}</small></div>
+            <div className={waterTotal>=1000?'unlocked':''}>💧 <b>{lang==='ru'?'Водный баланс':'Water log'}</b><small>{waterTotal>=1000?'✓':'—'}</small></div>
+          </div>
+        </section>
+
+        <section className="panel">
+          <h2>{lang==='ru'?'📏 Замеры':'📏 Body measurements'}</h2>
+          <p className="muted">{lang==='ru'?'Записывай показатели и отслеживай изменения во времени.':'Log measurements and follow changes over time.'}</p>
+          <div className="fields">
+            <label>{lang==='ru'?'Дата':'Date'}<input type="date" value={measurementDraft.date} max={today()} onChange={e=>setMeasurementDraft(v=>({...v,date:e.target.value}))}/></label>
+            <label>{lang==='ru'?'Вес, кг':'Weight, kg'}<input type="number" min="0" max="500" step="0.1" value={measurementDraft.weight} onChange={e=>setMeasurementDraft(v=>({...v,weight:e.target.value}))}/></label>
+            <label>{lang==='ru'?'Талия, см':'Waist, cm'}<input type="number" min="0" max="300" step="0.1" value={measurementDraft.waist} onChange={e=>setMeasurementDraft(v=>({...v,waist:e.target.value}))}/></label>
+            <label>{lang==='ru'?'Грудь, см':'Chest, cm'}<input type="number" min="0" max="300" step="0.1" value={measurementDraft.chest} onChange={e=>setMeasurementDraft(v=>({...v, chest:e.target.value}))}/></label>
+          </div>
+          <label>{lang==='ru'?'Заметка':'Note'}<input value={measurementDraft.notes} onChange={e=>setMeasurementDraft(v=>({...v,notes:e.target.value}))}/></label>
+          <button type="button" disabled={!measurementDraft.weight&&!measurementDraft.waist&&!measurementDraft.chest} onClick={()=>{setBodyMeasurements(prev=>[{...measurementDraft,id:Date.now()},...prev].slice(0,100));setMeasurementDraft(v=>({...v,weight:'',waist:'',chest:'',notes:''}));}}>{lang==='ru'?'Сохранить замер':'Save measurement'}</button>
+          {bodyMeasurements.slice(0,8).map(item=><div className="entry" key={item.id}><div><b>{item.date}</b><small>{[item.weight&&('⚖ '+item.weight+' kg'),item.waist&&('Талия '+item.waist+' cm'),item.chest&&('Грудь '+item.chest+' cm'),item.notes].filter(Boolean).join(' · ')}</small></div><button className="delete" type="button" onClick={()=>setBodyMeasurements(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
+        </section>
+
+        <section className="panel">
+          <h2>{lang==='ru'?'🏋️ Дневник тренировок':'🏋️ Workout log'}</h2>
+          <div className="fields">
+            <label>{lang==='ru'?'Упражнение':'Exercise'}<input value={workoutDraft.name} onChange={e=>setWorkoutDraft(v=>({...v,name:e.target.value}))} placeholder={lang==='ru'?'Например, жим лёжа':'e.g. Bench press'}/></label>
+            <label>{lang==='ru'?'Подходы':'Sets'}<input type="number" min="1" max="30" value={workoutDraft.sets} onChange={e=>setWorkoutDraft(v=>({...v,sets:e.target.value}))}/></label>
+            <label>{lang==='ru'?'Повторения':'Reps'}<input type="number" min="1" max="100" value={workoutDraft.reps} onChange={e=>setWorkoutDraft(v=>({...v,reps:e.target.value}))}/></label>
+            <label>{lang==='ru'?'Вес, кг':'Weight, kg'}<input type="number" min="0" max="1000" step="0.5" value={workoutDraft.weight} onChange={e=>setWorkoutDraft(v=>({...v,weight:e.target.value}))}/></label>
+          </div>
+          <label>{lang==='ru'?'Заметка':'Note'}<input value={workoutDraft.notes} onChange={e=>setWorkoutDraft(v=>({...v,notes:e.target.value}))}/></label>
+          <button type="button" disabled={!workoutDraft.name.trim()} onClick={()=>{setWorkoutLogs(prev=>[{...workoutDraft,id:Date.now(),date:today()},...prev].slice(0,200));setWorkoutDraft(v=>({...v,name:'',notes:''}));}}>{lang==='ru'?'Добавить упражнение':'Add exercise'}</button>
+          {workoutLogs.slice(0,15).map(item=><div className="entry" key={item.id}><div><b>{item.name}</b><small>{item.date} · {item.sets} × {item.reps}{item.weight?' · '+item.weight+' kg':''}{item.notes?' · '+item.notes:''}</small></div><button className="delete" type="button" onClick={()=>setWorkoutLogs(prev=>prev.filter(x=>x.id!==item.id))}>{t.delete}</button></div>)}
+        </section>
+
+        <section className="panel">
+          <h2>{lang==='ru'?'🗓 Планировщик питания':'🗓 Meal planner'}</h2>
+          <p className="muted">{lang==='ru'?'Заполни план на выбранную дату.':'Plan meals for the selected date.'}</p>
+          <label>{lang==='ru'?'Дата плана':'Plan date'}<input type="date" value={date} onChange={e=>{setDate(e.target.value);setMealPlanDraft(mealPlan[e.target.value]||{breakfast:'',lunch:'',dinner:'',snack:''});}}/></label>
+          {['breakfast','lunch','dinner','snack'].map(type=><label key={type}>{t[type]}<input value={mealPlanDraft[type]} onChange={e=>setMealPlanDraft(v=>({...v,[type]:e.target.value}))} placeholder={lang==='ru'?'Что планируешь съесть?':'What do you plan to eat?'}/></label>)}
+          <button type="button" onClick={()=>setMealPlan(prev=>({...prev,[date]:{...mealPlanDraft}}))}>{lang==='ru'?'Сохранить план':'Save plan'}</button>
+          {mealPlan[date] && <div className="jf-plan-preview">{['breakfast','lunch','dinner','snack'].filter(type=>mealPlan[date][type]).map(type=><p key={type}><b>{t[type]}:</b> {mealPlan[date][type]}</p>)}</div>}
+        </section>
+      </div>}
+
       {tab==='statistics' && <section className="panel">
         <h2>{t.statistics}</h2>
         <p className="muted">{t.period}</p>
