@@ -1073,3 +1073,16 @@ button:focus-visible,.jf-nav button:focus-visible {
 .jf-weekly-macro-day small{font-size:10px;color:var(--muted,#999)}
 .jf-weekly-macro-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11px}
 @media(max-width:420px){.jf-streak-water{grid-template-columns:1fr 1fr;gap:8px}.jf-streak-card,.jf-water-quick{padding:11px}.jf-streak-card{gap:7px}.jf-streak-icon{font-size:22px}.jf-streak-card strong{font-size:14px}.jf-water-quick-head{font-size:11px}.jf-water-quick-buttons button{font-size:11px}}
+
+
+/* JURAFIT progress hub */
+.jf-tools-page{display:grid;gap:14px}
+.jf-achievements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.jf-achievements>div{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--border,#333);font-size:13px}
+.jf-achievements>div.unlocked{background:rgba(163,243,107,.09);border-color:rgba(163,243,107,.32)}
+.jf-achievements b{font-size:12px}
+.jf-achievements small{color:var(--muted,#999)}
+.jf-achievements .unlocked small{color:#a3f36b;font-weight:800}
+.jf-plan-preview{margin-top:12px;padding:12px;border-radius:12px;background:rgba(163,243,107,.07)}
+.jf-plan-preview p{margin:5px 0;font-size:13px}
+@media(max-width:390px){.jf-achievements{grid-template-columns:1fr}}
