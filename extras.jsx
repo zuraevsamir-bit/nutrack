@@ -76,8 +76,8 @@ export function WaterGoal({lang,total,goal,onChange}) {
     <div style={{display:'flex',justifyContent:'space-between',fontSize:'13px',marginBottom:'6px'}}>
       <b>{tr('Цель на день','Daily goal')}: {target} {tr('мл','ml')}</b><span>{percent}%</span>
     </div>
-    <div style={{height:'8px',borderRadius:'99px',background:'rgba(255,255,255,.09)',overflow:'hidden'}}>
-      <div style={{height:'100%',width:percent+'%',background:'#a3f36b',transition:'width .25s'}} />
+    <div style={{height:'8px',borderRadius:'99px',background:'var(--soft)',overflow:'hidden'}}>
+      <div style={{height:'100%',width:percent+'%',background:'var(--primary)',transition:'width .25s'}} />
     </div>
     <details style={{marginTop:'8px'}}>
       <summary style={{cursor:'pointer'}}>{tr('Изменить цель','Change goal')}</summary>
@@ -107,8 +107,8 @@ export function WeightChart({lang,measurements}) {
   return <figure style={{margin:'14px 0'}}>
     <figcaption className="muted">{tr('Вес, кг','Weight, kg')}: {weights[0]} → {weights[weights.length-1]} (min {min}, max {max})</figcaption>
     <svg viewBox="0 0 320 120" style={{width:'100%',height:'auto'}} role="img" aria-label={tr('График веса','Weight chart')}>
-      <polyline fill="none" stroke="#a3f36b" strokeWidth="2.5" points={points.map((p,i)=>x(p,i)+','+y(p.weight)).join(' ')} />
-      {points.map((p,i)=><circle key={p.id} cx={x(p,i)} cy={y(p.weight)} r="3.5" fill="#a3f36b"><title>{p.date}: {p.weight}</title></circle>)}
+      <polyline fill="none" stroke="#2148c0" strokeWidth="2.5" points={points.map((p,i)=>x(p,i)+','+y(p.weight)).join(' ')} />
+      {points.map((p,i)=><circle key={p.id} cx={x(p,i)} cy={y(p.weight)} r="3.5" fill="#2148c0"><title>{p.date}: {p.weight}</title></circle>)}
     </svg>
     <div className="muted" style={{display:'flex',justifyContent:'space-between',fontSize:'12px'}}><span>{points[0].date}</span><span>{points[points.length-1].date}</span></div>
   </figure>;

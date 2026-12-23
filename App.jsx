@@ -1896,7 +1896,7 @@ async function findBarcode(barcode) {
         </button>}
 
         {session && <button className="ghost" type="button" onClick={()=>{setProfileNameDraft(profileName);setProfileAvatarDraft(profileAvatar);setProfileOpen(true);}} style={{display:'inline-flex',alignItems:'center',gap:'7px'}}>
-          <span style={{width:'28px',height:'28px',borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontWeight:900,fontSize:'12px'}}>{profileAvatar || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</span>
+          <span style={{width:'28px',height:'28px',borderRadius:'50%',display:'grid',placeItems:'center',background:'var(--primary)',color:'#fff',fontWeight:900,fontSize:'12px'}}>{profileAvatar || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</span>
           <span>{lang==='ru'?'Профиль':'Profile'}</span>
         </button>}
       </div>
@@ -1930,12 +1930,12 @@ async function findBarcode(barcode) {
       </section>
     ) : <>
       <nav className="jf-nav jf-bottom-nav" aria-label={lang==='ru'?'Основная навигация':'Main navigation'}>
-        <button className={tab==='diary'?'active':''} onClick={()=>setTab('diary')} aria-label={t.diary}><span className="jf-nav-icon">⌂</span><small>{t.diary}</small></button>
-        <button className={tab==='search'?'active':''} onClick={()=>setTab('search')} aria-label={t.search}><span className="jf-nav-icon">⌕</span><small>{lang==='ru'?'Поиск':'Search'}</small></button>
-        <button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')} aria-label={t.favorites}><span className="jf-nav-icon">☆</span><small>{lang==='ru'?'Избранное':'Saved'}</small></button>
-        <button className={tab==='water'?'active':''} onClick={()=>setTab('water')} aria-label={t.water}><span className="jf-nav-icon">◉</span><small>{t.water}</small></button>
-        <button className={tab==='statistics'?'active':''} onClick={()=>setTab('statistics')} aria-label={t.statistics}><span className="jf-nav-icon">▥</span><small>{lang==='ru'?'Стат.':'Stats'}</small></button>
-        <button className={tab==='tools'?'active':''} onClick={()=>setTab('tools')} aria-label={lang==='ru'?'Прогресс и тренировки':'Progress and workouts'}><span className="jf-nav-icon">✚</span><small>{lang==='ru'?'Ещё':'More'}</small></button>
+        <button className={tab==='diary'?'active':''} onClick={()=>setTab('diary')} aria-label={t.diary}><span className="jf-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span><small>{t.diary}</small></button>
+        <button className={tab==='search'?'active':''} onClick={()=>setTab('search')} aria-label={t.search}><span className="jf-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><small>{lang==='ru'?'Поиск':'Search'}</small></button>
+        <button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')} aria-label={t.favorites}><span className="jf-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><small>{lang==='ru'?'Избранное':'Saved'}</small></button>
+        <button className={tab==='water'?'active':''} onClick={()=>setTab('water')} aria-label={t.water}><span className="jf-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span><small>{t.water}</small></button>
+        <button className={tab==='statistics'?'active':''} onClick={()=>setTab('statistics')} aria-label={t.statistics}><span className="jf-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg></span><small>{lang==='ru'?'Стат.':'Stats'}</small></button>
+        <button className={tab==='tools'?'active':''} onClick={()=>setTab('tools')} aria-label={lang==='ru'?'Прогресс и тренировки':'Progress and workouts'}><span className="jf-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><small>{lang==='ru'?'Ещё':'More'}</small></button>
       </nav>
 
       {tab==='calendar' && <section className="panel">
@@ -1947,17 +1947,17 @@ async function findBarcode(barcode) {
           <button className="secondary" disabled={calendarMonth>=today().slice(0,7)} onClick={()=>shiftCalendarMonth(1)}>→</button>
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:'6px',marginTop:'16px'}}>
-          {(lang==='ru'?['Пн','Вт','Ср','Чт','Пт','Сб','Вс']:['Mo','Tu','We','Th','Fr','Sa','Su']).map((name,i)=><div key={name} style={{textAlign:'center',fontSize:'12px',color:'var(--muted,#999)',padding:'6px 0'}}>{name}</div>)}
-          {calendarCells.map((cell,i)=>cell ? <button key={cell.key} type="button" disabled={cell.future} onClick={()=>{setDate(cell.key);setTab('diary');}} style={{minHeight:'54px',padding:'5px 2px',borderRadius:'10px',border:cell.key===date?'2px solid #a3f36b':'1px solid var(--border,#333)',background:cell.key===today()?'rgba(163,243,107,.12)':'rgba(255,255,255,.03)',color:'inherit',opacity:cell.future?.35:1}}>
+          {(lang==='ru'?['Пн','Вт','Ср','Чт','Пт','Сб','Вс']:['Mo','Tu','We','Th','Fr','Sa','Su']).map((name,i)=><div key={name} style={{textAlign:'center',fontSize:'12px',color:'var(--muted,var(--muted))',padding:'6px 0'}}>{name}</div>)}
+          {calendarCells.map((cell,i)=>cell ? <button key={cell.key} type="button" disabled={cell.future} onClick={()=>{setDate(cell.key);setTab('diary');}} style={{minHeight:'54px',padding:'5px 2px',borderRadius:'10px',border:cell.key===date?'2px solid var(--primary)':'1px solid var(--border,var(--border))',background:cell.key===today()?'var(--primary-soft)':'var(--soft)',color:'inherit',opacity:cell.future?.35:1}}>
             <strong style={{display:'block',fontSize:'14px'}}>{cell.day}</strong>
             <span style={{display:'flex',justifyContent:'center',gap:'3px',marginTop:'5px',minHeight:'6px'}}>
-              {cell.food && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'#a3f36b'}}/>}
-              {cell.water && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'#65baff'}}/>}
-              {cell.meals && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'#f4c66a'}}/>}
+              {cell.food && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'var(--primary)'}}/>}
+              {cell.water && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'var(--accent)'}}/>}
+              {cell.meals && <i style={{width:'5px',height:'5px',borderRadius:'50%',background:'var(--warm)'}}/>}
             </span>
           </button> : <span key={'blank-'+i}/>) }
         </div>
-        <div style={{display:'flex',flexWrap:'wrap',gap:'14px',marginTop:'16px',fontSize:'12px',color:'var(--muted,#999)'}}>
+        <div style={{display:'flex',flexWrap:'wrap',gap:'14px',marginTop:'16px',fontSize:'12px',color:'var(--muted,var(--muted))'}}>
           <span>🟢 {t.monthFood}</span><span>🔵 {t.monthWater}</span><span>🟡 {t.monthMeals}</span>
         </div>
         {calendarBusy && <p className="muted">{t.loading}</p>}
@@ -1984,19 +1984,6 @@ async function findBarcode(barcode) {
           </div>
         </section>
 
-        <section className="panel jf-smart-helper">
-          <div className="jf-smart-head"><span className="jf-smart-icon">✦</span><div><h3>{lang==='ru'?'Умный помощник':'Smart assistant'}</h3><p>{lang==='ru'?'Небольшие идеи для разнообразного питания':'Small ideas for a varied, balanced diet'}</p></div></div>
-          <div className="jf-smart-tips">
-            {smartSuggestions.map((tip,index)=><div className="jf-smart-tip" key={index}><span>{index+1}</span><p>{tip}</p></div>)}
-          </div>
-          <small className="jf-smart-note">{lang==='ru'?'Это идеи, а не правила. Не нужно стремиться выполнить всё сразу.':'These are ideas, not rules. You do not need to do everything at once.'}</small>
-        </section>
-
-        <section className="jf-streak-water">
-          <div className="jf-streak-card"><span className="jf-streak-icon">🔥</span><div><small>{t.streakTitle}</small><strong>{activityStreak} {t.streakDays}</strong><span>{t.streakHint}</span></div></div>
-          <div className="jf-water-quick"><div className="jf-water-quick-head"><b>💧 {t.water}</b><strong>{waterTotal.toLocaleString()} {lang==='ru'?'мл':'ml'}</strong></div><small>{t.quickWater}</small><div className="jf-water-quick-buttons">{[250,500].map(amount=><button type="button" key={amount} disabled={waterBusy} onClick={()=>addWater(amount)}>+{amount} {lang==='ru'?'мл':'ml'}</button>)}</div></div>
-        </section>
-
         <section className="jf-quick-actions">
           <button type="button" className="jf-quick-primary" onClick={()=>setTab('search')}>
             <span className="jf-quick-icon">＋</span>
@@ -2014,6 +2001,19 @@ async function findBarcode(barcode) {
             <span className="jf-quick-icon">⟳</span>
             <span>{lang==='ru'?'Повторить вчера':'Repeat yesterday'}</span>
           </button>
+        </section>
+
+        <section className="jf-streak-water">
+          <div className="jf-streak-card"><span className="jf-streak-icon">🔥</span><div><small>{t.streakTitle}</small><strong>{activityStreak} {t.streakDays}</strong><span>{t.streakHint}</span></div></div>
+          <div className="jf-water-quick"><div className="jf-water-quick-head"><b>💧 {t.water}</b><strong>{waterTotal.toLocaleString()} {lang==='ru'?'мл':'ml'}</strong></div><small>{t.quickWater}</small><div className="jf-water-quick-buttons">{[250,500].map(amount=><button type="button" key={amount} disabled={waterBusy} onClick={()=>addWater(amount)}>+{amount} {lang==='ru'?'мл':'ml'}</button>)}</div></div>
+        </section>
+
+        <section className="panel jf-smart-helper">
+          <div className="jf-smart-head"><span className="jf-smart-icon">✦</span><div><h3>{lang==='ru'?'Умный помощник':'Smart assistant'}</h3><p>{lang==='ru'?'Небольшие идеи для разнообразного питания':'Small ideas for a varied, balanced diet'}</p></div></div>
+          <div className="jf-smart-tips">
+            {smartSuggestions.map((tip,index)=><div className="jf-smart-tip" key={index}><span>{index+1}</span><p>{tip}</p></div>)}
+          </div>
+          <small className="jf-smart-note">{lang==='ru'?'Это идеи, а не правила. Не нужно стремиться выполнить всё сразу.':'These are ideas, not rules. You do not need to do everything at once.'}</small>
         </section>
 
 
@@ -2104,7 +2104,7 @@ async function findBarcode(barcode) {
           <h2>{t.mealRoutine}</h2>
           <p className="muted">{t.mealRoutineHint}</p>
           <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'10px'}}>
-            {['breakfast','lunch','dinner'].map(type=><label key={type} style={{display:'flex',alignItems:'center',gap:'8px',padding:'12px',borderRadius:'12px',background:mealRoutine[date]?.[type]?'rgba(163,243,107,.12)':'rgba(255,255,255,.04)',border:'1px solid var(--border,#333)',cursor:'pointer'}}>
+            {['breakfast','lunch','dinner'].map(type=><label key={type} style={{display:'flex',alignItems:'center',gap:'8px',padding:'12px',borderRadius:'12px',background:mealRoutine[date]?.[type]?'var(--primary-soft)':'var(--soft)',border:'1px solid var(--border,var(--border))',cursor:'pointer'}}>
               <input type="checkbox" checked={Boolean(mealRoutine[date]?.[type])} onChange={e=>setMealRoutine(prev=>({...prev,[date]:{...(prev[date]||{}),[type]:e.target.checked}}))} />
               <span>{t[type]}</span>
             </label>)}
@@ -2135,13 +2135,13 @@ async function findBarcode(barcode) {
             }}>{lang==='ru'?'Сохранить цели':'Save goals'}</button>
             <div style={{marginTop:'14px',display:'grid',gap:'9px'}}>
               {[
-                ['kcal',lang==='ru'?'Калории':'Calories',totals.kcal,'kcal'],
-                ['protein',lang==='ru'?'Белки':'Protein',totals.protein,'g'],
-                ['carbs',lang==='ru'?'Углеводы':'Carbs',totals.carbs,'g'],
-                ['fat',lang==='ru'?'Жиры':'Fat',totals.fat,'g']
+                ['kcal',lang==='ru'?'Калории':'Calories',totals.kcal,lang==='ru'?'ккал':'kcal'],
+                ['protein',lang==='ru'?'Белки':'Protein',totals.protein,lang==='ru'?'г':'g'],
+                ['carbs',lang==='ru'?'Углеводы':'Carbs',totals.carbs,lang==='ru'?'г':'g'],
+                ['fat',lang==='ru'?'Жиры':'Fat',totals.fat,lang==='ru'?'г':'g']
               ].map(([key,label,value,unit])=><div key={key}>
                 <div style={{display:'flex',justifyContent:'space-between',gap:'8px',fontSize:'13px',marginBottom:'5px'}}><b>{label}</b><span>{Math.round(value)} / {nutritionGoals[key]} {unit}</span></div>
-                <div style={{height:'7px',borderRadius:'99px',background:'rgba(255,255,255,.09)',overflow:'hidden'}}><div style={{height:'100%',width:Math.min(100,Math.max(0,value/Math.max(1,nutritionGoals[key])*100))+'%',background:'#a3f36b',borderRadius:'99px',transition:'width .25s'}}/></div>
+                <div style={{height:'7px',borderRadius:'99px',background:'var(--soft)',overflow:'hidden'}}><div style={{height:'100%',width:Math.min(100,Math.max(0,value/Math.max(1,nutritionGoals[key])*100))+'%',background:'var(--primary)',borderRadius:'99px',transition:'width .25s'}}/></div>
               </div>)}
             </div>
           </details>
@@ -2263,7 +2263,7 @@ async function findBarcode(barcode) {
         <section className="panel" style={{textAlign:'center'}}>
           <div style={{fontSize:'48px',marginBottom:'8px'}}>💧</div>
           <p className="muted">{t.waterToday}</p>
-          <div style={{fontSize:'42px',fontWeight:800,color:'#a3f36b'}}>
+          <div style={{fontSize:'42px',fontWeight:800,color:'var(--primary)'}}>
             {waterTotal.toLocaleString()} <span style={{fontSize:'18px'}}>{lang==='ru'?'мл':'ml'}</span>
           </div>
           <p className="muted">{(waterTotal/1000).toFixed(2)} л</p>
@@ -2299,7 +2299,7 @@ async function findBarcode(barcode) {
                 {waterWeekStats.map(day=><div className="jf-bar-column" key={day.date}>
                   <span className="jf-bar-value">{day.total ? day.total : ''}</span>
                   <div className="jf-bar-track">
-                    <div className="jf-bar" style={{height:`${day.total ? Math.max(3,day.total/maxWater*100) : 0}%`,background:'#a3f36b'}} />
+                    <div className="jf-bar" style={{height:`${day.total ? Math.max(3,day.total/maxWater*100) : 0}%`,background:'var(--primary)'}} />
                   </div>
                   <small>{shortDay(day.date)}</small>
                   <small>{shortDate(day.date)}</small>
@@ -2419,7 +2419,7 @@ async function findBarcode(barcode) {
 
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'10px',marginBottom:'12px'}}>
             <label style={{display:'block',margin:0}}>
-              <span style={{display:'block',padding:'13px 8px',borderRadius:'12px',background:'#a3f36b',color:'#10180f',fontWeight:800,textAlign:'center'}}>{t.photoChoose}</span>
+              <span style={{display:'block',padding:'13px 8px',borderRadius:'12px',background:'var(--primary)',color:'#fff',fontWeight:800,textAlign:'center'}}>{t.photoChoose}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -2427,7 +2427,7 @@ async function findBarcode(barcode) {
               />
             </label>
             <label style={{display:'block',margin:0}}>
-              <span style={{display:'block',padding:'13px 8px',borderRadius:'12px',background:'#141b16',border:'1px solid #40543f',color:'#a3f36b',fontWeight:800,textAlign:'center'}}>{t.photoCamera}</span>
+              <span style={{display:'block',padding:'13px 8px',borderRadius:'12px',background:'var(--soft)',border:'1px solid var(--border)',color:'var(--primary)',fontWeight:800,textAlign:'center'}}>{t.photoCamera}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -2466,7 +2466,7 @@ async function findBarcode(barcode) {
             {photoResults.map((item,index)=><div className="entry" key={index}>
               <div style={{minWidth:0,flex:1}}>
                 <b>{item.displayName || String(item.label).replace(/_/g,' ')}</b>
-                {item.learned && <small style={{display:'block',color:'#a3f36b'}}>{lang==='ru'?'✓ Учтено твоё исправление':'✓ Your correction applied'}</small>}
+                {item.learned && <small style={{display:'block',color:'var(--primary)'}}>{lang==='ru'?'✓ Учтено твоё исправление':'✓ Your correction applied'}</small>}
                 <p>{Math.round(item.score*100)}% · {lang==='ru'?'уверенность модели':'model confidence'}</p>
                 {item.nutrition ?
                   <small>
@@ -2508,7 +2508,7 @@ async function findBarcode(barcode) {
 
       {tab==='tools' && <div className="jf-tools-page">
         <div className="buttons" style={{marginBottom:'14px'}}>
-          {[['progress','Прогресс','Progress'],['workouts','Тренировки','Workouts'],['menu','Меню и покупки','Menu and shopping']].map(([key,ru,en])=><button key={key} type="button" className={toolsTab===key?'':'ghost'} style={toolsTab===key?undefined:{background:'#1a211b',color:'#aeb8b0'}} aria-pressed={toolsTab===key} onClick={()=>setToolsTab(key)}>{lang==='ru'?ru:en}</button>)}
+          {[['progress','Прогресс','Progress'],['workouts','Тренировки','Workouts'],['menu','Меню и покупки','Menu and shopping']].map(([key,ru,en])=><button key={key} type="button" className={toolsTab===key?'':'ghost'} style={toolsTab===key?undefined:{background:'var(--soft)',color:'var(--muted)'}} aria-pressed={toolsTab===key} onClick={()=>setToolsTab(key)}>{lang==='ru'?ru:en}</button>)}
         </div>
         <div hidden={toolsTab!=='progress'}>
         <section className="panel">
@@ -2608,20 +2608,20 @@ async function findBarcode(barcode) {
           <ExportDiary lang={lang} userId={session.user.id} />
         <p className="muted">{t.period}</p>
 
-        <div className="jf-nav">
+        <div className="jf-nav jf-period">
           <button className={period===7?'active':''} onClick={()=>setPeriod(7)}>{t.week}</button>
           <button className={period===30?'active':''} onClick={()=>setPeriod(30)}>{t.month}</button>
         </div>
 
         {statsBusy ? <p className="muted">{t.loading}</p> : <>
           <section className="summary">
-            <div><span>{t.average} · {t.kcal}</span><strong>{Math.round(stats.average.kcal)}</strong><small>kcal</small></div>
+            <div><span>{t.average} · {t.kcal}</span><strong>{Math.round(stats.average.kcal)}</strong><small>{lang==='ru'?'ккал':'kcal'}</small></div>
             <div><span>{t.activeDays}</span><strong>{stats.days}</strong><small>/ {period}</small></div>
             <div><span>{t.entriesCount}</span><strong>{stats.count}</strong></div>
-            <div><span>{t.average} · {t.protein}</span><strong>{stats.average.protein.toFixed(1)}</strong><small>g</small></div>
+            <div><span>{t.average} · {t.protein}</span><strong>{stats.average.protein.toFixed(1)}</strong><small>{lang==='ru'?'г':'g'}</small></div>
           </section>
 
-          <section style={{marginTop:'18px',padding:'16px',borderRadius:'16px',background:'rgba(163,243,107,.07)',border:'1px solid rgba(163,243,107,.2)'}}>
+          <section style={{marginTop:'18px',padding:'16px',borderRadius:'16px',background:'var(--primary-soft)',border:'1px solid var(--border)'}}>
             <h3 style={{marginTop:0}}>{t.weeklyReport}</h3>
             <div className="summary">
               <div><span>{t.reportFoodDays}</span><strong>{weeklyStats.filter(day=>day.count>0).length}</strong><small>/ 7</small></div>
@@ -2676,11 +2676,11 @@ async function findBarcode(barcode) {
 
     {profileOpen && session && <div
       onClick={e=>{if(e.target===e.currentTarget && !profileBusy) setProfileOpen(false);}}
-      style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(0,0,0,.78)',display:'flex',alignItems:'center',justifyContent:'center',padding:'16px'}}
+      style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(20,33,61,.55)',display:'flex',alignItems:'center',justifyContent:'center',padding:'16px'}}
     >
-      <section className="panel" style={{width:'100%',maxWidth:'440px',maxHeight:'90vh',overflowY:'auto',border:'1px solid rgba(163,243,107,.35)',boxShadow:'0 20px 70px rgba(0,0,0,.5)'}}>
+      <section className="panel" style={{width:'100%',maxWidth:'440px',maxHeight:'90vh',overflowY:'auto',border:'1px solid var(--border)',boxShadow:'0 20px 70px rgba(20,33,61,.2)'}}>
         <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
-          <div style={{width:'58px',height:'58px',flexShrink:0,borderRadius:'50%',display:'grid',placeItems:'center',background:'#a3f36b',color:'#10180f',fontSize:'24px',fontWeight:900}}>{profileAvatarDraft || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</div>
+          <div style={{width:'58px',height:'58px',flexShrink:0,borderRadius:'50%',display:'grid',placeItems:'center',background:'var(--primary)',color:'#fff',fontSize:'24px',fontWeight:900}}>{profileAvatarDraft || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</div>
           <div style={{minWidth:0}}>
             <h2 style={{margin:'0 0 4px'}}>{lang==='ru'?'Мой профиль':'My profile'}</h2>
             <p className="muted" style={{margin:0,overflowWrap:'anywhere'}}>{session.user.email}</p>
@@ -2712,15 +2712,15 @@ async function findBarcode(barcode) {
             <textarea rows="2" maxLength={500} value={nutritionProfile.avoidFoods} onChange={e=>setNutritionProfile(prev=>({...prev,avoidFoods:e.target.value}))} placeholder={lang==='ru'?'Необязательно':'Optional'} />
           </label>
         </div>
-        <div style={{padding:'13px',borderRadius:'12px',background:'rgba(255,255,255,.04)',marginTop:'14px'}}>
+        <div style={{padding:'13px',borderRadius:'12px',background:'var(--soft)',marginTop:'14px'}}>
           <b style={{display:'block',marginBottom:'7px'}}>{lang==='ru'?'Синхронизация аккаунта':'Account sync'}</b>
           <div style={{display:'flex',justifyContent:'space-between',gap:'10px',fontSize:'13px'}}>
             <span className="muted">{lang==='ru'?'Настройки профиля':'Profile preferences'}</span>
-            <strong style={{color:profileSync==='synced'?'#a3f36b':profileSync==='error'?'#ff8c8c':'inherit'}}>{profileSync==='synced'?(lang==='ru'?'Синхронизировано':'Synced'):profileSync==='syncing'?(lang==='ru'?'Синхронизация…':'Syncing…'):profileSync==='error'?(lang==='ru'?'Ошибка':'Error'):(lang==='ru'?'Ожидание':'Waiting')}</strong>
+            <strong style={{color:profileSync==='synced'?'var(--primary)':profileSync==='error'?'var(--danger)':'inherit'}}>{profileSync==='synced'?(lang==='ru'?'Синхронизировано':'Synced'):profileSync==='syncing'?(lang==='ru'?'Синхронизация…':'Syncing…'):profileSync==='error'?(lang==='ru'?'Ошибка':'Error'):(lang==='ru'?'Ожидание':'Waiting')}</strong>
           </div>
           <div style={{display:'flex',justifyContent:'space-between',gap:'10px',fontSize:'13px',marginTop:'7px'}}>
             <span className="muted">{lang==='ru'?'Шаблоны приёмов пищи':'Meal templates'}</span>
-            <strong style={{color:templatesSync==='synced'?'#a3f36b':templatesSync==='error'?'#ff8c8c':'inherit'}}>{templatesSync==='synced'?(lang==='ru'?'Синхронизировано':'Synced'):templatesSync==='syncing'?(lang==='ru'?'Синхронизация…':'Syncing…'):templatesSync==='error'?(lang==='ru'?'Ошибка':'Error'):(lang==='ru'?'Ожидание':'Waiting')}</strong>
+            <strong style={{color:templatesSync==='synced'?'var(--primary)':templatesSync==='error'?'var(--danger)':'inherit'}}>{templatesSync==='synced'?(lang==='ru'?'Синхронизировано':'Synced'):templatesSync==='syncing'?(lang==='ru'?'Синхронизация…':'Syncing…'):templatesSync==='error'?(lang==='ru'?'Ошибка':'Error'):(lang==='ru'?'Ожидание':'Waiting')}</strong>
           </div>
         </div>
         <p className="muted" style={{fontSize:'12px'}}>{lang==='ru'?'Имя и настройки привязаны к аккаунту. Данные дневника, вода и избранное хранятся отдельно в облачной базе.':'Your name and preferences are linked to your account. Diary, water and favorites are stored separately in the cloud database.'}</p>
@@ -2742,7 +2742,7 @@ async function findBarcode(barcode) {
         position:'fixed',
         inset:0,
         zIndex:1000,
-        background:'rgba(0,0,0,0.78)',
+        background:'rgba(20,33,61,.55)',
         display:'flex',
         alignItems:'center',
         justifyContent:'center',
@@ -2756,8 +2756,8 @@ async function findBarcode(barcode) {
         maxHeight:'90vh',
         overflowY:'auto',
         margin:'auto',
-        border:'1px solid rgba(163,243,107,0.35)',
-        boxShadow:'0 20px 70px rgba(0,0,0,0.5)'
+        border:'1px solid var(--border)',
+        boxShadow:'0 20px 70px rgba(20,33,61,.2)'
       }}>
         <h2>{t.editTitle}</h2>
 
