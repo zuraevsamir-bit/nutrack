@@ -6,8 +6,8 @@
   "scope": "/nutrack/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f2f5fa",
-  "theme_color": "#f2f5fa",
+  "background_color": "#080b09",
+  "theme_color": "#080b09",
   "lang": "ru",
   "icons": [
     {

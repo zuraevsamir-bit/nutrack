@@ -1896,7 +1896,7 @@ async function findBarcode(barcode) {
         </button>}
 
         {session && <button className="ghost" type="button" onClick={()=>{setProfileNameDraft(profileName);setProfileAvatarDraft(profileAvatar);setProfileOpen(true);}} style={{display:'inline-flex',alignItems:'center',gap:'7px'}}>
-          <span style={{width:'28px',height:'28px',borderRadius:'50%',display:'grid',placeItems:'center',background:'var(--primary)',color:'#fff',fontWeight:900,fontSize:'12px'}}>{profileAvatar || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</span>
+          <span style={{width:'28px',height:'28px',borderRadius:'50%',display:'grid',placeItems:'center',background:'var(--primary)',color:'var(--on-primary)',fontWeight:900,fontSize:'12px'}}>{profileAvatar || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</span>
           <span>{lang==='ru'?'Профиль':'Profile'}</span>
         </button>}
       </div>
@@ -2419,7 +2419,7 @@ async function findBarcode(barcode) {
 
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'10px',marginBottom:'12px'}}>
             <label style={{display:'block',margin:0}}>
-              <span style={{display:'block',padding:'13px 8px',borderRadius:'12px',background:'var(--primary)',color:'#fff',fontWeight:800,textAlign:'center'}}>{t.photoChoose}</span>
+              <span style={{display:'block',padding:'13px 8px',borderRadius:'12px',background:'var(--primary)',color:'var(--on-primary)',fontWeight:800,textAlign:'center'}}>{t.photoChoose}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -2676,11 +2676,11 @@ async function findBarcode(barcode) {
 
     {profileOpen && session && <div
       onClick={e=>{if(e.target===e.currentTarget && !profileBusy) setProfileOpen(false);}}
-      style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(20,33,61,.55)',display:'flex',alignItems:'center',justifyContent:'center',padding:'16px'}}
+      style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(0,0,0,.78)',display:'flex',alignItems:'center',justifyContent:'center',padding:'16px'}}
     >
-      <section className="panel" style={{width:'100%',maxWidth:'440px',maxHeight:'90vh',overflowY:'auto',border:'1px solid var(--border)',boxShadow:'0 20px 70px rgba(20,33,61,.2)'}}>
+      <section className="panel" style={{width:'100%',maxWidth:'440px',maxHeight:'90vh',overflowY:'auto',border:'1px solid var(--border)',boxShadow:'0 20px 70px rgba(0,0,0,.5)'}}>
         <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
-          <div style={{width:'58px',height:'58px',flexShrink:0,borderRadius:'50%',display:'grid',placeItems:'center',background:'var(--primary)',color:'#fff',fontSize:'24px',fontWeight:900}}>{profileAvatarDraft || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</div>
+          <div style={{width:'58px',height:'58px',flexShrink:0,borderRadius:'50%',display:'grid',placeItems:'center',background:'var(--primary)',color:'var(--on-primary)',fontSize:'24px',fontWeight:900}}>{profileAvatarDraft || (profileName || session.user.email || 'J').trim().slice(0,1).toUpperCase()}</div>
           <div style={{minWidth:0}}>
             <h2 style={{margin:'0 0 4px'}}>{lang==='ru'?'Мой профиль':'My profile'}</h2>
             <p className="muted" style={{margin:0,overflowWrap:'anywhere'}}>{session.user.email}</p>
@@ -2742,7 +2742,7 @@ async function findBarcode(barcode) {
         position:'fixed',
         inset:0,
         zIndex:1000,
-        background:'rgba(20,33,61,.55)',
+        background:'rgba(0,0,0,.78)',
         display:'flex',
         alignItems:'center',
         justifyContent:'center',
@@ -2757,7 +2757,7 @@ async function findBarcode(barcode) {
         overflowY:'auto',
         margin:'auto',
         border:'1px solid var(--border)',
-        boxShadow:'0 20px 70px rgba(20,33,61,.2)'
+        boxShadow:'0 20px 70px rgba(0,0,0,.5)'
       }}>
         <h2>{t.editTitle}</h2>
 

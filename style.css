@@ -1,12 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap');
 
-/* Тема «фарфор и кобальт»: цвета узбекской керамики. */
+/* Тема «чёрный и зелёный». */
 :root {
-  --bg:#f2f5fa; --card:#fff; --ink:#14213d; --muted:#5a6781; --border:#dfe5f0; --soft:#eef2f9;
-  --primary:#2148c0; --primary-dark:#18378f; --primary-soft:#e7edfc;
-  --accent:#0b8f8a; --accent-bright:#4fd6cc; --warm:#c77d0a; --danger:#b42743; --danger-soft:#fcebee;
+  --bg:#080b09; --card:#111713; --ink:#eef5ef; --muted:#93a398; --border:#243028; --soft:#1a221d;
+  --primary:#35d07f; --on-primary:#04160c; --primary-dark:#7ce8ac; --primary-soft:#14291d;
+  --accent:#2fc3b0; --accent-bright:#35d07f; --warm:#e9b44c; --danger:#ff8a94; --danger-soft:#2c1619;
   font-family:'Onest',system-ui,sans-serif; color:var(--ink); background:var(--bg);
-  color-scheme:light; font-synthesis:none; -webkit-font-smoothing:antialiased;
+  color-scheme:dark; font-synthesis:none; -webkit-font-smoothing:antialiased;
 }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -30,7 +30,7 @@ button:disabled { opacity:.45; cursor:not-allowed; }
 button:focus-visible,summary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .buttons button,.auth button,form > button,.search-row button,.entry button:not(.delete),
 .scanner-panel > button,.jf-generate-button {
-  background:var(--primary); color:#fff;
+  background:var(--primary); color:var(--on-primary);
 }
 .ghost,.secondary,.lang,.buttons button.secondary,.auth button.secondary,.entry button.secondary,.auth button.ghost,.buttons button.ghost,
 .scanner-panel > button.secondary { background:var(--card); color:var(--primary); border-color:var(--border); }
@@ -41,7 +41,7 @@ button:focus-visible,summary:focus-visible { outline:3px solid var(--accent); ou
 label { display:grid; gap:6px; margin-bottom:12px; color:var(--muted); font-size:13px; font-weight:500; }
 input,select,textarea {
   width:100%; min-width:0; min-height:48px; padding:12px 14px; color:var(--ink); background:var(--card);
-  border:1px solid #cbd4e6; border-radius:14px; outline:none;
+  border:1px solid #2e3b32; border-radius:14px; outline:none;
 }
 input:focus,select:focus,textarea:focus { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
 input[type="checkbox"] { width:20px; height:20px; min-height:0; accent-color:var(--primary); }
@@ -53,7 +53,7 @@ input[type="checkbox"] { width:20px; height:20px; min-height:0; accent-color:var
 .brand { display:flex; align-items:center; gap:10px; }
 .brand h1 { margin:0; font-size:20px; font-weight:800; }
 .brand p { display:none; }
-.logo { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--primary); color:#fff; font-weight:800; box-shadow:inset 0 0 0 3px var(--primary),inset 0 0 0 5px var(--accent-bright); }
+.logo { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--primary); color:var(--on-primary); font-weight:800; box-shadow:inset 0 0 0 3px var(--primary),inset 0 0 0 5px var(--accent-bright); }
 .actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .jf-install-button { display:inline-flex; align-items:center; gap:8px; }
 .jf-app-avatar { width:24px; height:24px; border-radius:7px; }
@@ -61,24 +61,24 @@ input[type="checkbox"] { width:20px; height:20px; min-height:0; accent-color:var
 .auth { max-width:420px; margin:28px auto; }
 .auth button { width:100%; }
 .message { padding:12px 14px; margin:10px 0; background:var(--primary-soft); border-radius:14px; font-size:14px; }
-.jf-offline-note { padding:10px 12px; border-radius:12px; background:#fff3dc; color:#7a4b00; font-size:13px; }
+.jf-offline-note { padding:10px 12px; border-radius:12px; background:#2a2110; color:#f0c977; font-size:13px; }
 summary { cursor:pointer; }
 
 /* Главный блок дня: кобальтовая карточка с «тарелкой» калорий */
 .jf-dashboard { display:grid; gap:8px; margin:0 0 12px; }
-.jf-calorie-card { display:flex; align-items:center; gap:18px; padding:20px; border-radius:28px; background:var(--primary); color:#fff; }
-.jf-calorie-ring { position:relative; flex:0 0 136px; width:136px; height:136px; border-radius:50%; background:#fff; box-shadow:0 0 0 5px var(--primary),0 0 0 7px var(--accent-bright); margin:7px; }
+.jf-calorie-card { display:flex; align-items:center; gap:18px; padding:20px; border-radius:28px; background:linear-gradient(135deg,#14452c,#0e2419); border:1px solid #235c3d; color:var(--ink); }
+.jf-calorie-ring { position:relative; flex:0 0 136px; width:136px; height:136px; border-radius:50%; background:var(--bg); box-shadow:0 0 0 5px #12301f,0 0 0 7px var(--primary); margin:7px; }
 .jf-calorie-ring svg { display:block; width:100%; height:100%; transform:rotate(-90deg); }
 .jf-calorie-ring circle { fill:none; stroke-width:10; }
 .jf-ring-track { stroke:var(--primary-soft); }
-.jf-ring-value { stroke:var(--accent); stroke-linecap:round; transition:stroke-dashoffset .4s; }
+.jf-ring-value { stroke:var(--primary); stroke-linecap:round; transition:stroke-dashoffset .4s; }
 .jf-ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .jf-ring-center strong { color:var(--ink); font-size:32px; font-weight:800; line-height:1; letter-spacing:-.03em; }
 .jf-ring-center span { margin-top:4px; color:var(--muted); font-size:12px; }
 .jf-calorie-copy { display:grid; gap:6px; min-width:0; }
 .jf-calorie-copy > span { display:none; }
 .jf-calorie-copy b { font-size:18px; }
-.jf-calorie-copy small { color:#dbe4ff; font-size:13px; line-height:1.45; }
+.jf-calorie-copy small { color:#b4cdbd; font-size:13px; line-height:1.45; }
 .jf-macro-dashboard { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .jf-dash-macro { min-width:0; padding:12px; background:var(--card); border:1px solid var(--border); border-radius:16px; }
 .jf-dash-macro > div:first-child { display:grid; gap:4px; margin-bottom:8px; }
@@ -93,22 +93,22 @@ summary { cursor:pointer; }
 /* Быстрые действия */
 .jf-quick-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 14px; }
 .jf-quick-actions button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:74px; padding:10px 6px; background:var(--card); border-color:var(--border); border-radius:18px; color:var(--ink); font-size:12px; }
-.jf-quick-actions .jf-quick-primary { grid-column:1 / -1; flex-direction:row; gap:12px; min-height:60px; background:var(--primary); border-color:var(--primary); color:#fff; font-size:16px; }
+.jf-quick-actions .jf-quick-primary { grid-column:1 / -1; flex-direction:row; gap:12px; min-height:60px; background:var(--primary); border-color:var(--primary); color:var(--on-primary); font-size:16px; }
 .jf-quick-primary small { display:block; opacity:.8; font-size:12px; font-weight:500; text-align:left; }
 .jf-quick-primary b { display:block; text-align:left; }
 .jf-quick-icon { font-size:24px; line-height:1; }
 .jf-action-icon { width:24px; height:24px; fill:none; stroke:var(--primary); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
 /* Нижняя навигация и кнопка «+» */
-.jf-bottom-nav { position:fixed; z-index:100; bottom:0; left:50%; transform:translateX(-50%); display:flex; gap:2px; width:min(720px,100%); padding:8px 6px calc(8px + env(safe-area-inset-bottom)); background:var(--card); border-top:1px solid var(--border); border-radius:22px 22px 0 0; box-shadow:0 -6px 24px rgba(20,33,61,.07); }
+.jf-bottom-nav { position:fixed; z-index:100; bottom:0; left:50%; transform:translateX(-50%); display:flex; gap:2px; width:min(720px,100%); padding:8px 6px calc(8px + env(safe-area-inset-bottom)); background:var(--card); border-top:1px solid var(--border); border-radius:22px 22px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.5); }
 .jf-bottom-nav button { flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:54px; padding:4px 1px; background:transparent; color:var(--muted); }
 .jf-bottom-nav button.active { background:var(--primary-soft); color:var(--primary); }
 .jf-nav-icon { display:flex; }
 .jf-nav-icon svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
 .jf-bottom-nav small { font-size:10px; }
-.jf-fab { position:fixed; z-index:110; right:max(16px,calc((100vw - 720px)/2 + 12px)); bottom:calc(86px + env(safe-area-inset-bottom)); width:56px; height:56px; padding:0; border-radius:50%; background:var(--accent); color:#fff; font-size:30px; box-shadow:0 8px 20px rgba(11,143,138,.35); }
+.jf-fab { position:fixed; z-index:110; right:max(16px,calc((100vw - 720px)/2 + 12px)); bottom:calc(86px + env(safe-area-inset-bottom)); width:56px; height:56px; padding:0; border-radius:50%; background:var(--primary); color:var(--on-primary); font-size:30px; box-shadow:0 8px 20px rgba(53,208,127,.3); }
 .jf-fab.is-open { transform:rotate(45deg); }
-.jf-fab-menu { position:fixed; z-index:109; right:max(16px,calc((100vw - 720px)/2 + 12px)); bottom:calc(152px + env(safe-area-inset-bottom)); display:grid; gap:4px; width:250px; padding:8px; background:var(--card); border:1px solid var(--border); border-radius:18px; box-shadow:0 14px 36px rgba(20,33,61,.18); }
+.jf-fab-menu { position:fixed; z-index:109; right:max(16px,calc((100vw - 720px)/2 + 12px)); bottom:calc(152px + env(safe-area-inset-bottom)); display:grid; gap:4px; width:250px; padding:8px; background:var(--card); border:1px solid var(--border); border-radius:18px; box-shadow:0 14px 36px rgba(0,0,0,.6); }
 .jf-fab-menu button { display:flex; align-items:center; gap:10px; background:transparent; color:var(--ink); text-align:left; }
 .jf-fab-menu button span { width:24px; color:var(--primary); font-size:19px; text-align:center; }
 
@@ -163,7 +163,7 @@ summary { cursor:pointer; }
 .jf-water-quick-head { display:flex; justify-content:space-between; }
 .jf-water-quick-head strong { color:var(--accent); }
 .jf-water-quick-buttons { display:flex; gap:8px; margin-top:10px; }
-.jf-water-quick-buttons button { flex:1; background:#e0f4f2; color:#065f5b; }
+.jf-water-quick-buttons button { flex:1; background:var(--primary-soft); color:var(--primary-dark); }
 .jf-smart-head,.jf-menu-gen-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
 .jf-smart-head h3,.jf-menu-gen-head h2 { margin:0 0 3px; }
 .jf-smart-head p,.jf-menu-gen-head p { margin:0; color:var(--muted); font-size:13px; }
@@ -198,12 +198,12 @@ summary { cursor:pointer; }
 .jf-weekly-macro-bars .protein,.jf-weekly-macro-legend .protein { background:var(--primary); }
 .jf-weekly-macro-bars .carbs,.jf-weekly-macro-legend .carbs { background:var(--accent); }
 .jf-weekly-macro-bars .fat,.jf-weekly-macro-legend .fat { background:var(--warm); }
-.jf-weekly-macro-legend > * { padding:2px 8px; border-radius:6px; color:#fff; }
+.jf-weekly-macro-legend > * { padding:2px 8px; border-radius:6px; color:var(--on-primary); }
 
 /* «Ещё»: прогресс, меню, покупки */
 .jf-achievements { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .jf-achievements > div { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; padding:12px; border-radius:14px; background:var(--soft); }
-.jf-achievements > div.unlocked { background:#e0f4f2; }
+.jf-achievements > div.unlocked { background:var(--primary-soft); }
 .jf-achievements b { font-size:12px; }
 .jf-generate-button { width:100%; margin-bottom:10px; }
 .jf-generated-meal { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px; border-radius:14px; background:var(--soft); }
@@ -229,4 +229,4 @@ summary { cursor:pointer; }
 .date-controls { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; margin-bottom:10px; }
 .jf-period { display:flex; gap:4px; padding:4px; margin-bottom:8px; border-radius:16px; background:var(--soft); }
 .jf-period button { flex:1; background:transparent; color:var(--muted); }
-.jf-period button.active { background:var(--primary); color:#fff; }
+.jf-period button.active { background:var(--primary); color:var(--on-primary); }
